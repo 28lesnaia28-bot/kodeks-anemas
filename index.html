@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Кодекс Анемас</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #120d09;
+      --panel: #17110c;
+      --text: #efe3cc;
+      --muted: #b9a688;
+      --gold: #cfa45a;
+      --border: rgba(207, 164, 90, 0.35);
+      --btn: rgba(239, 227, 204, 0.07);
+      --btn-active: rgba(207, 164, 90, 0.24);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, 'Times New Roman', serif;
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--bg);
+    }
+
+    /* ВЕРХНЯЯ СЦЕНА С ПОРТРЕТОМ */
+    #scene-stage {
+      position: relative;
+      width: 100%;
+      height: 44dvh;
+      min-height: 240px;
+      overflow: hidden;
+      background: #0c0805;
+      flex-shrink: 0;
+    }
+
+    .portrait-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%; /* держим лицо и свечу в кадре */
+      opacity: 0;
+      transform: scale(1.03);
+      transition: opacity 0.55s ease, transform 0.7s ease;
+      pointer-events: none;
+      animation: breathe 5s infinite ease-in-out;
+    }
+
+    .portrait-layer.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.015) translateY(-2px); }
+    }
+
+    /* Плавное затемнение снизу, чтобы стык с текстом был мягким */
+    .vignette-bottom {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(18, 13, 9, 0.08) 0%,
+        rgba(18, 13, 9, 0.18) 55%,
+        rgba(18, 13, 9, 0.96) 100%
+      );
+    }
+
+    /* Лёгкое мерцание поверх сцены */
+    .candle-pulse {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 15% 25%, rgba(255, 180, 70, 0.16), transparent 50%);
+      animation: pulse 4s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 0.95; }
+    }
+
+    /* НИЖНЯЯ ПАНЕЛЬ ТЕКСТА */
+    #story-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px 20px;
+      gap: 10px;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #17110c 0%, #120d09 100%);
+    }
+
+    #scene-title {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.9;
+    }
+
+    #scene-text {
+      font-size: 15.5px;
+      line-height: 1.58;
+      white-space: pre-line;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    #scene-text.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #clue-bar {
+      font-size: 12px;
+      color: var(--muted);
+      border-left: 2px solid var(--gold);
+      padding-left: 8px;
+      display: none;
+    }
+
+    #clue-bar.show { display: block; }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .choice-btn {
+      background: var(--btn);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 13px 14px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      line-height: 1.35;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+    }
+
+    .choice-btn:active {
+      background: var(--btn-active);
+      border-color: var(--gold);
+      transform: scale(0.99);
+    }
+
+    .choice-btn.gold {
+      border-color: var(--gold);
+      background: rgba(207, 164, 90, 0.18);
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <div id="scene-stage">
+    <img class="portrait-layer active" data-emotion="calm" src="metochites_calm.png" alt="Метохит">
+    <img class="portrait-layer" data-emotion="suspicious" src="metochites_suspicious.png" alt="Метохит">
+    <img class="portrait-layer" data-emotion="scared" src="metochites_scared.png" alt="Метохит">
+    <div class="candle-pulse"></div>
+    <div class="vignette-bottom"></div>
+  </div>
+
+  <div id="story-panel">
+    <div id="scene-title">Кодекс Анемас</div>
+    <div id="scene-text"></div>
+    <div id="clue-bar"></div>
+    <div class="choices" id="choices-container"></div>
+  </div>
+</div>
+
+<script>
+  // ===== Telegram =====
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor?.('#120d09');
+    tg.setBackgroundColor?.('#120d09');
+  }
+
+  // ===== Состояние =====
+  const state = {
+    scene: 's0_prologue',
+    emotion: 'calm',
+    clues: [],
+    branchesDone: { khartsmen: false, grigory: false, soranzo: false }
+  };
+
+  // ===== Сцены =====
+  const scenes = {
+    s0_prologue: {
+      title: 'Пролог · Константинополь, 27 мая 1453',
+      emotion: 'calm',
+      text: `Ты — Феодор Метохит, чиновник императорской библиотеки. Двадцать лет ты провёл над пергаментами: разбирал почерки, датировал чернила, находил подделки там, где другие видели святыню.
+
+За стенами города — пушки Мехмеда. Ты не воин. Твоё оружие — умение читать между строк.
+
+Вчера в скрипторий Святой Софии принесли «Кодекс Анемас» — манускрипт, в котором, по преданию, описан подземный ход под Золотыми воротами и пророчество о том, кто войдёт в город через них. Император Константин XI приказал охранять кодекс как зеницу ока.
+
+Сегодня утром ты приходишь в скрипторий и видишь: цепи перерезаны, пюпитр пуст. Кодекса нет.`,
+      choices: [
+        { text: 'Начать расследование', next: 's1_discovery' }
+      ]
+    },
+
+    s1_discovery: {
+      title: 'Скрипторий Святой Софии · Утро 28 мая',
+      emotion: 'suspicious',
+      text: `На пюпитре остались только вмятины от цепей. Цепи перерезаны — не грубо, а с каким-то странным изяществом, будто вор знал, где именно звено слабее.
+
+Ты наклонился ближе. Запах воска — тонкий, сладковатый, не похожий на свечи скриптория. И след на полированном дереве: широкая полоса, будто кто-то опёрся тяжёлой перчаткой.
+
+За спиной послышались шаги. В дверном проёме замерли трое: переписчик Иоанн Хартсмен, монах-исихаст Григорий и венецианский купец Марко Соранцо.`,
+      choices: [
+        { text: 'Осмотреть пюпитр и цепи', next: 's1_examine' },
+        { text: 'Сразу перейти к допросу', next: 's2_hub' }
+      ]
+    },
+
+    s1_examine: {
+      title: 'Улика · Пюпитр',
+      emotion: 'suspicious',
+      text: `Воск ещё мягкий на изломе — его размяли не больше часа назад. След перчатки широкий, с двойным швом: такие не носят переписчики и монахи.
+
+На полу под пюпитром — крошечная восковая печать. Ты поднял её к свету. На обратной стороне — фрагмент вензеля. Слишком знакомого.`,
+      choices: [
+        { text: 'Спрятать печать и перейти к допросу', next: 's2_hub', addClue: 'Печать с фрагментом вензеля' }
+      ]
+    },
+
+    s2_hub: {
+      title: 'Расследование · Кто украл кодекс?',
+      emotion: 'suspicious',
+      text: `Ты стоишь в центре скриптория. Трое подозреваемых ждут. У тебя есть время до утра — можно успеть проверить все три версии, но каждая ошибка может стоить свободы.
+
+К кому пойдёшь? (Собери все 3 улики, чтобы открыть истинный финал.)`,
+      dynamicChoices: () => {
+        const choices = [];
+        if (!state.branchesDone.khartsmen) {
+          choices.push({ text: 'Пойти к переписчику Иоанну Хартсмену', next: 'a1_khartsmen' });
+        }
+        if (!state.branchesDone.grigory) {
+          choices.push({ text: 'Пойти к монаху Григорию', next: 'b1_grigory' });
+        }
+        if (!state.branchesDone.soranzo) {
+          choices.push({ text: 'Пойти к венецианцу Марко Соранцо', next: 'c1_soranzo' });
+        }
+        choices.push({ text: 'Сопоставить всё, что уже известно', next: 'd1_review' });
+        return choices;
+      }
+    },
+
+    // ===== ВЕТКА А: ХАРТСМЕН =====
+    a1_khartsmen: {
+      title: 'Переписчик · Иоанн Хартсмен',
+      emotion: 'suspicious',
+      text: `Хартсмен сидит у стены, сжимая ключи. Его пальцы знают каждую строку кодекса наизусть — он переписывал его трижды.
+
+«Я ушёл в полночь, — говорит он, не поднимая глаз. — Свечи в скриптории уже погасли. Я слышал только шаги в коридоре».
+
+Ты замечаешь, что он смотрит не на тебя, а на дверь в подземелье.`,
+      choices: [
+        { text: 'Поверить и попросить проводить в подземелье', next: 'a2_trust_khartsmen' },
+        { text: 'Надавить: «Ты знаешь больше, чем говоришь»', next: 'a2_pressure_khartsmen' }
+      ]
+    },
+
+    a2_trust_khartsmen: {
+      title: 'Подземелье Анемас',
+      emotion: 'scared',
+      text: `Хартсмен ведёт тебя вниз по узкой лестнице. В конце коридора — тупик с тяжёлой дверью.
+
+«Здесь был тайник», — шепчет он. Но когда ты делаешь шаг вперёд, дверь за спиной с грохотом захлопывается. Замок щёлкает снаружи.
+
+Ты остаёшься в темноте. Кодекс тем временем переправляют через Босфор.`,
+      choices: [
+        { text: 'Ложный финал «В подземелье» · Попробовать иначе', next: 's2_hub', keepClues: true }
+      ]
+    },
+
+    a2_pressure_khartsmen: {
+      title: 'Хартсмен сдаётся',
+      emotion: 'scared',
+      text: `Ты наступаешь. Хартсмен опускает глаза, потом достаёт из-за пазухи восковую печать.
+
+«Я не крал кодекс, — шепчет он. — Я нашёл это у пюпитра. Но кто-то приказал мне молчать. Кто-то из дворца».
+
+Ты забираешь печать. На ней — фрагмент императорского вензеля.`,
+      choices: [
+        { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: 'Печать с вензелем', markBranch: 'khartsmen' }
+      ]
+    },
+
+    // ===== ВЕТКА Б: ГРИГОРИЙ =====
+    b1_grigory: {
+      title: 'Монах-исихаст · Григорий',
+      emotion: 'suspicious',
+      text: `Григорий стоит у алтаря и шепчет молитву. Он уверен: кодекс — «латинская ересь», и его надо уничтожить.
+
+«Ты ищешь в книгах то, что давно потеряно в душе», — говорит он, не оборачиваясь.
+
+В его келье под алтарём замечаешь свежий след на каменном полу.`,
+      choices: [
+        { text: 'Поверить и попросить показать тайник', next: 'b2_trust_grigory' },
+        { text: 'Обыскать тайник под алтарём самостоятельно', next: 'b2_search_grigory' }
+      ]
+    },
+
+    b2_trust_grigory: {
+      title: 'Тайник под алтарём',
+      emotion: 'scared',
+      text: `Григорий отводит тебя в боковую нишу и достаёт из тайника тяжёлый кодекс.
+
+Ты открываешь его — но что-то не так. Пергамент слишком белый, а чернила ещё не успели выцвести. Это подделка.
+
+Григорий исчезает в темноте коридора. Ты слышишь, как настоящий кодекс уже уносят.`,
+      choices: [
+        { text: 'Ложный финал «Подделка» · Попробовать иначе', next: 's2_hub', keepClues: true }
+      ]
+    },
+
+    b2_search_grigory: {
+      title: 'Палеографический анализ',
+      emotion: 'suspicious',
+      text: `Ты достаёшь из тайника кодекс и подносишь к свече. Опыт палеографа подсказывает: здесь что-то не так.
+
+Что именно выдаёт подделку?`,
+      choices: [
+        { text: 'Буква «фита» написана слишком ровно — это не XIV век', next: 'b3_wrong_analysis' },
+        { text: 'Пергамент слишком белый, а чернила слишком свежие', next: 'b3_right_analysis', addClue: 'Подделка: слишком новый пергамент', markBranch: 'grigory' },
+        { text: 'Переплёт слишком тяжёлый для такого объёма', next: 'b3_wrong_analysis' }
+      ]
+    },
+
+    b3_wrong_analysis: {
+      title: 'Ошибка',
+      emotion: 'scared',
+      text: `Ты отвлекаешься на мелочь. Пока ты рассматриваешь буквы, Григорий выхватывает кодекс и исчезает в сумраке.
+
+Ты упустил и подделку, и настоящего вора.`,
+      choices: [
+        { text: 'Вернуться в скрипторий', next: 's2_hub' }
+      ]
+    },
+
+    b3_right_analysis: {
+      title: 'Улика · Подделка',
+      emotion: 'suspicious',
+      text: `Ты прав: пергамент новый, чернила не выцвели. Это подделка, созданная, чтобы отвлечь внимание.
+
+Григорий понимает, что раскрыт, и опускает руки. «Я лишь хотел защитить город от лжи», — говорит он. У тебя в руках доказательство подлога.`,
+      choices: [
+        { text: 'Вернуться в скрипторий', next: 's2_hub' }
+      ]
+    },
+
+    // ===== ВЕТКА В: СОРАНЦО =====
+    c1_soranzo: {
+      title: 'Венецианский купец · Марко Соранцо',
+      emotion: 'suspicious',
+      text: `Соранцо ждёт у выхода из библиотеки, вертя серебряную монету. Его люди слишком часто заходят сюда «за пергаментом».
+
+«Ты ищешь вора среди своих, Метохит? — улыбается он. — А может, вор уже плывёт через Босфор».
+
+В коридоре мелькает человек в тяжёлой перчатке.`,
+      choices: [
+        { text: 'Довериться Соранцо и пойти за его человеком', next: 'c2_trust_soranzo' },
+        { text: 'Действовать тихо: проследить самому', next: 'c2_follow_soranzo' }
+      ]
+    },
+
+    c2_trust_soranzo: {
+      title: 'Сеть осведомителей',
+      emotion: 'scared',
+      text: `Соранцо поднимает шум, его люди хватают первого попавшегося. Осведомители исчезают в толпе.
+
+Ты раскрыл часть сети, но настоящий вор ушёл. Кодекс не найден.`,
+      choices: [
+        { text: 'Ложный финал «Сеть» · Попробовать иначе', next: 's2_hub', keepClues: true }
+      ]
+    },
+
+    c2_follow_soranzo: {
+      title: 'След перчатки',
+      emotion: 'suspicious',
+      text: `Ты следуешь за человеком в перчатке. На повороте он сбрасывает её в нишу — ты поднимаешь.
+
+Широкий шов, двойная кожа. Точно такой же след остался на пюпитре. Но человек уже растворился в ночи.`,
+      choices: [
+        { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: 'След тяжёлой перчатки', markBranch: 'soranzo' }
+      ]
+    },
+
+    // ===== ФИНАЛ =====
+    d1_review: {
+      title: 'Сопоставление улик',
+      emotion: 'suspicious',
+      textDynamic: () => {
+        if (state.clues.length === 0) {
+          return `Ты пока ничего не нашёл. В скриптории слишком тихо, и время уходит. Нужно проверить хотя бы одну версию.`;
+        }
+        return `Ты раскладываешь на столе всё, что удалось собрать:\n\n• ${state.clues.join('\n• ')}\n\nЧто ты предпримешь?`;
+      },
+      dynamicChoices: () => {
+        const choices = [];
+        if (state.clues.length >= 3) {
+          choices.push({ text: 'Сопоставить все три улики и назвать истинного вора', next: 'e_true', gold: true });
+        }
+        choices.push({ text: 'Обвинить Хартсмена', next: 'e_false_khartsmen' });
+        choices.push({ text: 'Обвинить Григория', next: 'e_false_grigory' });
+        choices.push({ text: 'Обвинить Соранцо', next: 'e_false_soranzo' });
+        choices.push({ text: 'Вернуться к расследованию', next: 's2_hub' });
+        return choices;
+      }
+    },
+
+    e_true: {
+      title: 'Истинный финал · Император',
+      emotion: 'scared',
+      text: `Печать с вензелем. Подделка, созданная для отвода глаз. След тяжёлой перчатки.
+
+Ты идёшь во дворец. Константин XI встречает тебя в полутьме. Он не отрицает: кодекс взял он сам, чтобы читать защитникам пророчество о Золотых воротах и поднять их дух.
+
+Но в ночь штурма кодекс исчез — утонул в пожаре или унесён толпой. Пророчество сбылось, но не так, как все ждали. Город падает. Ты остаёшься среди пепла с одной лишь истиной.`,
+      choices: [
+        { text: 'Пройти главу заново', next: 's0_prologue', reset: true }
+      ]
+    },
+
+    e_false_khartsmen: {
+      title: 'Ложный финал · Хартсмен',
+      emotion: 'scared',
+      text: `Ты обвиняешь Хартсмена. Он не сопротивляется. Но в его глазах — не вина, а страх. Настоящий вор так и не найден, а утро уже близко.`,
+      choices: [
+        { text: 'Вернуться к сопоставлению', next: 'd1_review' }
+      ]
+    },
+
+    e_false_grigory: {
+      title: 'Ложный финал · Григорий',
+      emotion: 'scared',
+      text: `Ты обвиняешь Григория. Он принимает обвинение с фанатичной улыбкой. Но подделка в тайнике доказывает: он лишь отвлекал внимание. Настоящий след потерян.`,
+      choices: [
+        { text: 'Вернуться к сопоставлению', next: 'd1_review' }
+      ]
+    },
+
+    e_false_soranzo: {
+      title: 'Ложный финал · Соранцо',
+      emotion: 'scared',
+      text: `Ты обвиняешь Соранцо. Он смеётся и показывает пустые руки. Его люди уходят в порт, а кодекс исчезает вместе с ночью.`,
+      choices: [
+        { text: 'Вернуться к сопоставлению', next: 'd1_review' }
+      ]
+    }
+  };
+
+  // ===== DOM =====
+  const titleEl = document.getElementById('scene-title');
+  const textEl = document.getElementById('scene-text');
+  const clueBarEl = document.getElementById('clue-bar');
+  const choicesEl = document.getElementById('choices-container');
+  const layers = document.querySelectorAll('.portrait-layer');
+
+  function setEmotion(emotion) {
+    state.emotion = emotion;
+    layers.forEach(img => {
+      img.classList.toggle('active', img.dataset.emotion === emotion);
+    });
+  }
+
+  function renderScene(sceneId) {
+    const scene = scenes[sceneId];
+    if (!scene) return;
+
+    state.scene = sceneId;
+    if (scene.reset) {
+      state.clues = [];
+      state.branchesDone = { khartsmen: false, grigory: false, soranzo: false };
+    }
+
+    setEmotion(scene.emotion || 'calm');
+    titleEl.textContent = scene.title || '';
+
+    const bodyText = scene.textDynamic ? scene.textDynamic() : scene.text;
+    textEl.classList.remove('visible');
+    setTimeout(() => {
+      textEl.textContent = bodyText;
+      textEl.classList.add('visible');
+    }, 70);
+
+    if (state.clues.length) {
+      clueBarEl.classList.add('show');
+      clueBarEl.textContent = 'Улики: ' + state.clues.join(' · ');
+    } else {
+      clueBarEl.classList.remove('show');
+    }
+
+    const choices = scene.dynamicChoices ? scene.dynamicChoices() : (scene.choices || []);
+    choicesEl.innerHTML = '';
+    choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn' + (choice.gold ? ' gold' : '');
+      btn.textContent = choice.text;
+      btn.onclick = () => handleChoice(choice);
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function handleChoice(choice) {
+    if (choice.addClue && !state.clues.includes(choice.addClue)) {
+      state.clues.push(choice.addClue);
+    }
+    if (choice.markBranch) {
+      state.branchesDone[choice.markBranch] = true;
+    }
+    if (choice.next) renderScene(choice.next);
+  }
+
+  renderScene(state.scene);
+</script>
+</body>
+</html>
