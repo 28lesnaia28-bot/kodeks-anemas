@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Кодекс Анемас</title>
+  <title>Скрипторий</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -40,8 +40,8 @@
     #scene-stage {
       position: relative;
       width: 100%;
-      height: 44dvh;
-      min-height: 240px;
+      height: 36dvh;
+      min-height: 200px;
       overflow: hidden;
       background: #0c0805;
       flex-shrink: 0;
@@ -53,7 +53,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 22%;
+      object-position: center 20%;
       opacity: 0;
       transform: scale(1.03);
       transition: opacity 0.55s ease, transform 0.7s ease;
@@ -100,8 +100,8 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 12px 16px 20px;
-      gap: 10px;
+      padding: 10px 14px max(16px, env(safe-area-inset-bottom));
+      gap: 8px;
       overflow-y: auto;
       background: linear-gradient(180deg, #17110c 0%, #120d09 100%);
     }
@@ -115,8 +115,8 @@
     }
 
     #scene-text {
-      font-size: 15.5px;
-      line-height: 1.58;
+      font-size: 14.5px;
+      line-height: 1.5;
       white-space: pre-line;
       color: var(--text);
       opacity: 0;
@@ -144,16 +144,16 @@
       flex-direction: column;
       gap: 8px;
       margin-top: auto;
-      padding-top: 8px;
+      padding-top: 6px;
     }
 
     .choice-btn {
       background: var(--btn);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 13px 14px;
+      padding: 12px 14px;
       border-radius: 12px;
-      font-size: 14.5px;
+      font-size: 14px;
       line-height: 1.35;
       font-family: inherit;
       text-align: left;
@@ -178,6 +178,43 @@
       opacity: 0.75;
       min-height: 14px;
     }
+
+    /* Экран полки хроник */
+    .shelf-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(239, 227, 204, 0.04);
+      margin-bottom: 10px;
+    }
+    .shelf-card h3 {
+      font-size: 17px;
+      color: var(--gold);
+      margin-bottom: 4px;
+      font-weight: normal;
+    }
+    .shelf-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .shelf-btn {
+      display: inline-block;
+      background: rgba(207, 164, 90, 0.18);
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .shelf-btn.locked {
+      opacity: 0.5;
+      border-color: var(--border);
+      background: transparent;
+      cursor: default;
+    }
   </style>
 </head>
 <body>
@@ -192,7 +229,7 @@
   </div>
 
   <div id="story-panel">
-    <div id="scene-title">Кодекс Анемас</div>
+    <div id="scene-title">Скрипторий</div>
     <div id="scene-text"></div>
     <div id="clue-bar"></div>
     <div id="sync-status"></div>
@@ -201,7 +238,7 @@
 </div>
 
 <script>
-  // ===== Авто-подстраховка имени картинок =====
+  // ===== Авто-подстраховка имён картинок =====
   document.querySelectorAll('.portrait-layer').forEach(img => {
     img.addEventListener('error', function () {
       if (this.src.endsWith('.png.png')) {
@@ -219,51 +256,58 @@
     tg.setBackgroundColor?.('#120d09');
   }
 
-  // ===== Supabase (ВСТАВЬ СВОЙ PUBLISHABLE KEY НИЖЕ) =====
-  const SUPABASE_URL = 'https://pohvdmrkyiqtbhqjipl.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_DD7gdet0ZXALH0a_NoaRhQ_vh8qrgUh';
+  function haptic() {
+    try {
+      tg?.HapticFeedback?.impactOccurred?.('light');
+    } catch (e) {}
+  }
+
+  // ===== CONFIG =====
+  const CONFIG = {
+    SUPABASE_URL: 'https://pohvdmrkyiqtbhqjipl.supabase.co',
+    SUPABASE_KEY = 'sb_publishable_DD7gdet0ZXALH0a_NoaRhQ_vh8qrgUh';
+  };
 
   let supabaseClient = null;
-  if (window.supabase && SUPABASE_KEY && !SUPABASE_KEY.startsWith('ВСТАВЬ')) {
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  if (window.supabase && CONFIG.SUPABASE_KEY && !CONFIG.SUPABASE_KEY.startsWith('ВСТАВЬ')) {
+    supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
   }
 
-  // ID игрока из Telegram (если открыто вне TG — тестовый числовой ID)
   const userId = tg?.initDataUnsafe?.user?.id || 999999999;
   const syncEl = document.getElementById('sync-status');
-
-  function setSyncStatus(text) {
-    if (syncEl) syncEl.textContent = text;
-  }
+  function setSyncStatus(text) { if (syncEl) syncEl.textContent = text; }
 
   // ===== Состояние =====
   const state = {
+    view: 'shelf',        // 'shelf' или 'game'
+    bookId: 'anemas',     // текущая книга
     scene: 's0_prologue',
     emotion: 'calm',
     clues: [],
-    branchesDone: { khartsmen: false, grigory: false, soranzo: false }
+    branchesDone: { khartsmen: false, grigory: false, soranzo: false },
+    savedScene: 's0_prologue'
   };
 
-  // ===== Локальное сохранение (подстраховка) =====
+  // ===== Сохранение (local + cloud) =====
   function saveLocal() {
     try {
-      localStorage.setItem('anemas_state_' + userId, JSON.stringify(state));
+      localStorage.setItem(`anemas_${state.bookId}_${userId}`, JSON.stringify({
+        scene: state.scene,
+        clues: state.clues,
+        branchesDone: state.branchesDone,
+        savedScene: state.savedScene
+      }));
     } catch (e) {}
   }
 
-  function loadLocal() {
+  function loadLocal(bookId) {
     try {
-      const raw = localStorage.getItem('anemas_state_' + userId);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.scene) state.scene = parsed.scene;
-        if (Array.isArray(parsed.clues)) state.clues = parsed.clues;
-        if (parsed.branchesDone) state.branchesDone = parsed.branchesDone;
-      }
+      const raw = localStorage.getItem(`anemas_${bookId}_${userId}`);
+      if (raw) return JSON.parse(raw);
     } catch (e) {}
+    return null;
   }
 
-  // ===== Облачное сохранение (Supabase) =====
   async function saveCloud() {
     saveLocal();
     if (!supabaseClient) {
@@ -275,11 +319,12 @@
         .from('player_progress')
         .upsert({
           user_id: userId,
+          book_id: state.bookId,
           scene: state.scene,
           clues: state.clues,
           branches_done: state.branchesDone,
           updated_at: new Date().toISOString()
-        });
+        }, { onConflict: 'user_id,book_id' });
       if (error) throw error;
       setSyncStatus('Прогресс сохранён в облаке');
     } catch (err) {
@@ -288,23 +333,26 @@
     }
   }
 
-  async function loadCloud() {
-    loadLocal();
-    if (!supabaseClient) {
-      renderScene(state.scene);
-      return;
+  async function loadProgress(bookId) {
+    const local = loadLocal(bookId);
+    if (local) {
+      state.scene = local.scene || 's0_prologue';
+      state.savedScene = local.savedScene || state.scene;
+      state.clues = Array.isArray(local.clues) ? local.clues : [];
+      state.branchesDone = local.branchesDone || { khartsmen: false, grigory: false, soranzo: false };
     }
+    if (!supabaseClient) return;
     try {
       const { data, error } = await supabaseClient
         .from('player_progress')
         .select('*')
         .eq('user_id', userId)
+        .eq('book_id', bookId)
         .maybeSingle();
-
       if (error) throw error;
-
       if (data) {
         state.scene = data.scene || state.scene;
+        state.savedScene = data.scene || state.savedScene;
         state.clues = Array.isArray(data.clues) ? data.clues : state.clues;
         state.branchesDone = data.branches_done || state.branchesDone;
         setSyncStatus('Прогресс загружен из облака');
@@ -312,11 +360,29 @@
     } catch (err) {
       console.warn('Supabase load error:', err);
     }
-    renderScene(state.scene);
   }
 
   // ===== Сцены =====
   const scenes = {
+    shelf: {
+      title: 'Скрипторий · Полка хроник',
+      emotion: 'calm',
+      textDynamic: () => 'Архив интерактивных исторических детективов. Выбери манускрипт.',
+      dynamicChoices: () => [
+        { text: '📖 Кодекс Анемас — Константинополь, 1453 (продолжить)', next: '__open_anemas', gold: true },
+        { text: '📕 Следующая хроника — в работе (Глава II)', next: '__soon' }
+      ]
+    },
+
+    soon_book: {
+      title: 'Следующая хроника',
+      emotion: 'calm',
+      text: `Следующий манускрипт ещё переписывают в скриптории. Он появится здесь позже — следи за обновлениями.`,
+      choices: [
+        { text: '← Назад на полку', next: 'shelf' }
+      ]
+    },
+
     s0_prologue: {
       title: 'Пролог · Константинополь, 27 мая 1453',
       emotion: 'calm',
@@ -365,16 +431,11 @@
 К кому пойдёшь? (Собери все 3 улики, чтобы открыть истинный финал.)`,
       dynamicChoices: () => {
         const choices = [];
-        if (!state.branchesDone.khartsmen) {
-          choices.push({ text: 'Пойти к переписчику Иоанну Хартсмену', next: 'a1_khartsmen' });
-        }
-        if (!state.branchesDone.grigory) {
-          choices.push({ text: 'Пойти к монаху Григорию', next: 'b1_grigory' });
-        }
-        if (!state.branchesDone.soranzo) {
-          choices.push({ text: 'Пойти к венецианцу Марко Соранцо', next: 'c1_soranzo' });
-        }
+        if (!state.branchesDone.khartsmen) choices.push({ text: 'Пойти к переписчику Иоанну Хартсмену', next: 'a1_khartsmen' });
+        if (!state.branchesDone.grigory) choices.push({ text: 'Пойти к монаху Григорию', next: 'b1_grigory' });
+        if (!state.branchesDone.soranzo) choices.push({ text: 'Пойти к венецианцу Марко Соранцо', next: 'c1_soranzo' });
         choices.push({ text: 'Сопоставить всё, что уже известно', next: 'd1_review' });
+        choices.push({ text: '← На полку хроник', next: 'shelf' });
         return choices;
       }
     },
@@ -521,16 +582,12 @@
       title: 'Сопоставление улик',
       emotion: 'suspicious',
       textDynamic: () => {
-        if (state.clues.length === 0) {
-          return `Ты пока ничего не нашёл. В скриптории слишком тихо, и время уходит. Нужно проверить хотя бы одну версию.`;
-        }
+        if (state.clues.length === 0) return `Ты пока ничего не нашёл. В скриптории слишком тихо, и время уходит.`;
         return `Ты раскладываешь на столе всё, что удалось собрать:\n\n• ${state.clues.join('\n• ')}\n\nЧто ты предпримешь?`;
       },
       dynamicChoices: () => {
         const choices = [];
-        if (state.clues.length >= 3) {
-          choices.push({ text: 'Сопоставить все три улики и назвать истинного вора', next: 'e_true', gold: true });
-        }
+        if (state.clues.length >= 3) choices.push({ text: 'Сопоставить все три улики и назвать истинного вора', next: 'e_true', gold: true });
         choices.push({ text: 'Обвинить Хартсмена', next: 'e_false_khartsmen' });
         choices.push({ text: 'Обвинить Григория', next: 'e_false_grigory' });
         choices.push({ text: 'Обвинить Соранцо', next: 'e_false_soranzo' });
@@ -548,7 +605,8 @@
 
 Но в ночь штурма кодекс исчез — утонул в пожаре или унесён толпой. Пророчество сбылось, но не так, как все ждали. Город падает. Ты остаёшься среди пепла с одной лишь истиной.`,
       choices: [
-        { text: 'Пройти главу заново', next: 's0_prologue', reset: true }
+        { text: 'Поделиться историей', next: '__share' },
+        { text: 'На полку хроник', next: 'shelf' }
       ]
     },
 
@@ -556,27 +614,21 @@
       title: 'Ложный финал · Хартсмен',
       emotion: 'scared',
       text: `Ты обвиняешь Хартсмена. Он не сопротивляется. Но в его глазах — не вина, а страх. Настоящий вор так и не найден, а утро уже близко.`,
-      choices: [
-        { text: 'Вернуться к сопоставлению', next: 'd1_review' }
-      ]
+      choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
     },
 
     e_false_grigory: {
       title: 'Ложный финал · Григорий',
       emotion: 'scared',
-      text: `Ты обвиняешь Григория. Он принимает обвинение с фанатичной улыбкой. Но подделка в тайнике доказывает: он лишь отвлекал внимание. Настоящий след потерян.`,
-      choices: [
-        { text: 'Вернуться к сопоставлению', next: 'd1_review' }
-      ]
+      text: `Ты обвиняешь Григория. Он принимает обвинение с фанатичной улыбкой. Но подделка в тайнике доказывает: он лишь отвлекал внимание.`,
+      choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
     },
 
     e_false_soranzo: {
       title: 'Ложный финал · Соранцо',
       emotion: 'scared',
       text: `Ты обвиняешь Соранцо. Он смеётся и показывает пустые руки. Его люди уходят в порт, а кодекс исчезает вместе с ночью.`,
-      choices: [
-        { text: 'Вернуться к сопоставлению', next: 'd1_review' }
-      ]
+      choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
     }
   };
 
@@ -588,19 +640,23 @@
 
   function setEmotion(emotion) {
     state.emotion = emotion;
-    layers.forEach(img => {
-      img.classList.toggle('active', img.dataset.emotion === emotion);
-    });
+    layers.forEach(img => img.classList.toggle('active', img.dataset.emotion === emotion));
   }
 
-  function renderScene(sceneId) {
+  async function openShelf() {
+    state.view = 'shelf';
+    const local = loadLocal('anemas');
+    state.savedScene = local?.savedScene || 's0_prologue';
+    await loadProgress('anemas');
+    renderScene('shelf', true);
+  }
+
+  function renderScene(sceneId, isShelf = false) {
     const scene = scenes[sceneId];
     if (!scene) return;
 
-    state.scene = sceneId;
-    if (scene.reset) {
-      state.clues = [];
-      state.branchesDone = { khartsmen: false, grigory: false, soranzo: false };
+    if (!isShelf && state.view === 'game') {
+      state.scene = sceneId;
     }
 
     setEmotion(scene.emotion || 'calm');
@@ -613,7 +669,7 @@
       textEl.classList.add('visible');
     }, 70);
 
-    if (state.clues.length) {
+    if (!isShelf && state.clues.length) {
       clueBarEl.classList.add('show');
       clueBarEl.textContent = 'Улики: ' + state.clues.join(' · ');
     } else {
@@ -630,20 +686,48 @@
       choicesEl.appendChild(btn);
     });
 
-    saveCloud();
+    if (!isShelf) saveCloud();
   }
 
-  function handleChoice(choice) {
-    if (choice.addClue && !state.clues.includes(choice.addClue)) {
-      state.clues.push(choice.addClue);
+  async function handleChoice(choice) {
+    haptic();
+
+    if (choice.next === '__open_anemas') {
+      state.view = 'game';
+      state.bookId = 'anemas';
+      await loadProgress('anemas');
+      renderScene(state.scene);
+      return;
     }
-    if (choice.markBranch) {
-      state.branchesDone[choice.markBranch] = true;
+    if (choice.next === '__soon') {
+      renderScene('soon_book', true);
+      return;
     }
-    if (choice.next) renderScene(choice.next);
+    if (choice.next === '__share') {
+      const url = encodeURIComponent('https://t.me/scriptorium_chronicles_bot/scriptorium');
+      const text = encodeURIComponent('Раскрыл «Кодекс Анемас» в Скриптории — попробуй и ты.');
+      tg?.openTelegramLink?.(`https://t.me/share/url?url=${url}&text=${text}`);
+      return;
+    }
+
+    if (choice.addClue && !state.clues.includes(choice.addClue)) state.clues.push(choice.addClue);
+    if (choice.markBranch) state.branchesDone[choice.markBranch] = true;
+
+    if (choice.next === 'shelf') {
+      await openShelf();
+      return;
+    }
+    if (choice.next) {
+      state.view = 'game';
+      if (state.scene === 's0_prologue' || state.scene === 'shelf' || !state.scene) {
+        state.savedScene = choice.next;
+      }
+      renderScene(choice.next);
+    }
   }
 
-  loadCloud();
+  // Старт: показываем полку хроник
+  openShelf();
 </script>
 </body>
 </html>
