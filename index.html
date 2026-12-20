@@ -40,8 +40,8 @@
     #scene-stage {
       position: relative;
       width: 100%;
-      height: 36dvh;
-      min-height: 200px;
+      height: 34dvh;
+      min-height: 190px;
       overflow: hidden;
       background: #0c0805;
       flex-shrink: 0;
@@ -121,7 +121,7 @@
       color: var(--text);
       opacity: 0;
       transform: translateY(6px);
-      transition: opacity 0.45s ease, transform 0.45s ease;
+      transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
     #scene-text.visible {
@@ -151,7 +151,7 @@
       background: var(--btn);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 12px 14px;
+      padding: 13px 14px;
       border-radius: 12px;
       font-size: 14px;
       line-height: 1.35;
@@ -172,48 +172,18 @@
       background: rgba(207, 164, 90, 0.18);
     }
 
+    .choice-btn.subtle {
+      font-size: 13px;
+      color: var(--muted);
+      border-color: rgba(207, 164, 90, 0.18);
+      background: transparent;
+    }
+
     #sync-status {
       font-size: 11px;
       color: var(--muted);
       opacity: 0.75;
       min-height: 14px;
-    }
-
-    /* Экран полки хроник */
-    .shelf-card {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      background: rgba(239, 227, 204, 0.04);
-      margin-bottom: 10px;
-    }
-    .shelf-card h3 {
-      font-size: 17px;
-      color: var(--gold);
-      margin-bottom: 4px;
-      font-weight: normal;
-    }
-    .shelf-meta {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-    .shelf-btn {
-      display: inline-block;
-      background: rgba(207, 164, 90, 0.18);
-      border: 1px solid var(--gold);
-      color: var(--text);
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-family: inherit;
-      cursor: pointer;
-    }
-    .shelf-btn.locked {
-      opacity: 0.5;
-      border-color: var(--border);
-      background: transparent;
-      cursor: default;
     }
   </style>
 </head>
@@ -238,7 +208,7 @@
 </div>
 
 <script>
-  // ===== Авто-подстраховка имён картинок =====
+  // ===== Подстраховка имён картинок =====
   document.querySelectorAll('.portrait-layer').forEach(img => {
     img.addEventListener('error', function () {
       if (this.src.endsWith('.png.png')) {
@@ -257,20 +227,20 @@
   }
 
   function haptic() {
-    try {
-      tg?.HapticFeedback?.impactOccurred?.('light');
-    } catch (e) {}
+    try { tg?.HapticFeedback?.impactOccurred?.('light'); } catch (e) {}
   }
 
   // ===== CONFIG =====
-  const CONFIG = {
-    SUPABASE_URL: 'https://pohvdmrkyiqtbhqjipl.supabase.co',
-    SUPABASE_KEY = 'sb_publishable_DD7gdet0ZXALH0a_NoaRhQ_vh8qrgUh';
-  };
+  const SUPABASE_URL = 'https://pohvdmrkyiqtbhqjipl.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_DD7gdet0ZXALH0a_NoaRhQ_vh8qrgUh';
 
   let supabaseClient = null;
-  if (window.supabase && CONFIG.SUPABASE_KEY && !CONFIG.SUPABASE_KEY.startsWith('ВСТАВЬ')) {
-    supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+  try {
+    if (window.supabase) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+  } catch (e) {
+    console.warn('Supabase init error:', e);
   }
 
   const userId = tg?.initDataUnsafe?.user?.id || 999999999;
@@ -279,16 +249,20 @@
 
   // ===== Состояние =====
   const state = {
-    view: 'shelf',        // 'shelf' или 'game'
-    bookId: 'anemas',     // текущая книга
+    view: 'shelf',
+    bookId: 'anemas',
     scene: 's0_prologue',
     emotion: 'calm',
     clues: [],
     branchesDone: { khartsmen: false, grigory: false, soranzo: false },
-    savedScene: 's0_prologue'
+    hasSave: false,
+    savedScene: 's0_prologue',
+    cloudLoaded: false
   };
 
-  // ===== Сохранение (local + cloud) =====
+  const DEFAULT_BRANCHES = { khartsmen: false, grigory: false, soranzo: false };
+
+  // ===== Локальное сохранение =====
   function saveLocal() {
     try {
       localStorage.setItem(`anemas_${state.bookId}_${userId}`, JSON.stringify({
@@ -308,6 +282,23 @@
     return null;
   }
 
+  function applyProgress(data) {
+    if (!data) return;
+    state.scene = data.scene || 's0_prologue';
+    state.savedScene = data.scene || 's0_prologue';
+    state.clues = Array.isArray(data.clues) ? data.clues : [];
+    state.branchesDone = data.branchesDone || data.branches_done || { ...DEFAULT_BRANCHES };
+    state.hasSave = Boolean(data.scene && data.scene !== 's0_prologue');
+  }
+
+  // ===== Облачное сохранение с таймаутом =====
+  async function withTimeout(promise, ms = 2500) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+    ]);
+  }
+
   async function saveCloud() {
     saveLocal();
     if (!supabaseClient) {
@@ -315,50 +306,42 @@
       return;
     }
     try {
-      const { error } = await supabaseClient
-        .from('player_progress')
-        .upsert({
+      const res = await withTimeout(
+        supabaseClient.from('player_progress').upsert({
           user_id: userId,
           book_id: state.bookId,
           scene: state.scene,
           clues: state.clues,
           branches_done: state.branchesDone,
           updated_at: new Date().toISOString()
-        }, { onConflict: 'user_id,book_id' });
-      if (error) throw error;
+        }, { onConflict: 'user_id,book_id' }),
+        3000
+      );
+      if (res.error) throw res.error;
       setSyncStatus('Прогресс сохранён в облаке');
     } catch (err) {
-      console.warn('Supabase save error:', err);
-      setSyncStatus('Сохранено локально (облако недоступно)');
+      console.warn('Supabase save:', err);
+      setSyncStatus('Сохранено на устройстве');
     }
   }
 
-  async function loadProgress(bookId) {
-    const local = loadLocal(bookId);
-    if (local) {
-      state.scene = local.scene || 's0_prologue';
-      state.savedScene = local.savedScene || state.scene;
-      state.clues = Array.isArray(local.clues) ? local.clues : [];
-      state.branchesDone = local.branchesDone || { khartsmen: false, grigory: false, soranzo: false };
-    }
-    if (!supabaseClient) return;
+  async function fetchCloud(bookId) {
+    if (!supabaseClient) return null;
     try {
-      const { data, error } = await supabaseClient
-        .from('player_progress')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('book_id', bookId)
-        .maybeSingle();
-      if (error) throw error;
-      if (data) {
-        state.scene = data.scene || state.scene;
-        state.savedScene = data.scene || state.savedScene;
-        state.clues = Array.isArray(data.clues) ? data.clues : state.clues;
-        state.branchesDone = data.branches_done || state.branchesDone;
-        setSyncStatus('Прогресс загружен из облака');
-      }
+      const res = await withTimeout(
+        supabaseClient
+          .from('player_progress')
+          .select('*')
+          .eq('user_id', userId)
+          .eq('book_id', bookId)
+          .maybeSingle(),
+        2500
+      );
+      if (res.error) throw res.error;
+      return res.data || null;
     } catch (err) {
-      console.warn('Supabase load error:', err);
+      console.warn('Supabase load:', err);
+      return null;
     }
   }
 
@@ -367,19 +350,34 @@
     shelf: {
       title: 'Скрипторий · Полка хроник',
       emotion: 'calm',
-      textDynamic: () => 'Архив интерактивных исторических детективов. Выбери манускрипт.',
-      dynamicChoices: () => [
-        { text: '📖 Кодекс Анемас — Константинополь, 1453 (продолжить)', next: '__open_anemas', gold: true },
-        { text: '📕 Следующая хроника — в работе (Глава II)', next: '__soon' }
-      ]
+      textDynamic: () =>
+        'Архив интерактивных исторических детективов.\n\nВыбери манускрипт на полке:',
+      dynamicChoices: () => {
+        const local = loadLocal('anemas');
+        const hasProgress = Boolean(local?.scene && local.scene !== 's0_prologue');
+        return [
+          {
+            text: hasProgress
+              ? '📖 Кодекс Анемас — продолжить расследование'
+              : '📖 Кодекс Анемас — Константинополь, 1453 (начать)',
+            next: '__open_anemas',
+            gold: true
+          },
+          {
+            text: '📕 Следующая хроника — в работе (Глава II)',
+            next: '__soon',
+            subtle: true
+          }
+        ];
+      }
     },
 
     soon_book: {
       title: 'Следующая хроника',
       emotion: 'calm',
-      text: `Следующий манускрипт ещё переписывают в скриптории. Он появится здесь позже — следи за обновлениями.`,
+      text: 'Следующий манускрипт ещё переписывают в скриптории.\n\nОн появится на полке позже — следи за обновлениями.',
       choices: [
-        { text: '← Назад на полку', next: 'shelf' }
+        { text: '← Назад на полку хроник', next: 'shelf', subtle: true }
       ]
     },
 
@@ -435,7 +433,7 @@
         if (!state.branchesDone.grigory) choices.push({ text: 'Пойти к монаху Григорию', next: 'b1_grigory' });
         if (!state.branchesDone.soranzo) choices.push({ text: 'Пойти к венецианцу Марко Соранцо', next: 'c1_soranzo' });
         choices.push({ text: 'Сопоставить всё, что уже известно', next: 'd1_review' });
-        choices.push({ text: '← На полку хроник', next: 'shelf' });
+        choices.push({ text: '← На полку хроник', next: 'shelf', subtle: true });
         return choices;
       }
     },
@@ -582,7 +580,7 @@
       title: 'Сопоставление улик',
       emotion: 'suspicious',
       textDynamic: () => {
-        if (state.clues.length === 0) return `Ты пока ничего не нашёл. В скриптории слишком тихо, и время уходит.`;
+        if (state.clues.length === 0) return 'Ты пока ничего не нашёл. В скриптории слишком тихо, и время уходит.';
         return `Ты раскладываешь на столе всё, что удалось собрать:\n\n• ${state.clues.join('\n• ')}\n\nЧто ты предпримешь?`;
       },
       dynamicChoices: () => {
@@ -591,7 +589,7 @@
         choices.push({ text: 'Обвинить Хартсмена', next: 'e_false_khartsmen' });
         choices.push({ text: 'Обвинить Григория', next: 'e_false_grigory' });
         choices.push({ text: 'Обвинить Соранцо', next: 'e_false_soranzo' });
-        choices.push({ text: 'Вернуться к расследованию', next: 's2_hub' });
+        choices.push({ text: 'Вернуться к расследованию', next: 's2_hub', subtle: true });
         return choices;
       }
     },
@@ -605,29 +603,29 @@
 
 Но в ночь штурма кодекс исчез — утонул в пожаре или унесён толпой. Пророчество сбылось, но не так, как все ждали. Город падает. Ты остаёшься среди пепла с одной лишь истиной.`,
       choices: [
-        { text: 'Поделиться историей', next: '__share' },
-        { text: 'На полку хроник', next: 'shelf' }
+        { text: 'Поделиться историей', next: '__share', gold: true },
+        { text: 'На полку хроник', next: 'shelf', subtle: true }
       ]
     },
 
     e_false_khartsmen: {
       title: 'Ложный финал · Хартсмен',
       emotion: 'scared',
-      text: `Ты обвиняешь Хартсмена. Он не сопротивляется. Но в его глазах — не вина, а страх. Настоящий вор так и не найден, а утро уже близко.`,
+      text: 'Ты обвиняешь Хартсмена. Он не сопротивляется. Но в его глазах — не вина, а страх. Настоящий вор так и не найден, а утро уже близко.',
       choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
     },
 
     e_false_grigory: {
       title: 'Ложный финал · Григорий',
       emotion: 'scared',
-      text: `Ты обвиняешь Григория. Он принимает обвинение с фанатичной улыбкой. Но подделка в тайнике доказывает: он лишь отвлекал внимание.`,
+      text: 'Ты обвиняешь Григория. Он принимает обвинение с фанатичной улыбкой. Но подделка в тайнике доказывает: он лишь отвлекал внимание.',
       choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
     },
 
     e_false_soranzo: {
       title: 'Ложный финал · Соранцо',
       emotion: 'scared',
-      text: `Ты обвиняешь Соранцо. Он смеётся и показывает пустые руки. Его люди уходят в порт, а кодекс исчезает вместе с ночью.`,
+      text: 'Ты обвиняешь Соранцо. Он смеётся и показывает пустые руки. Его люди уходят в порт, а кодекс исчезает вместе с ночью.',
       choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
     }
   };
@@ -643,20 +641,13 @@
     layers.forEach(img => img.classList.toggle('active', img.dataset.emotion === emotion));
   }
 
-  async function openShelf() {
-    state.view = 'shelf';
-    const local = loadLocal('anemas');
-    state.savedScene = local?.savedScene || 's0_prologue';
-    await loadProgress('anemas');
-    renderScene('shelf', true);
-  }
-
   function renderScene(sceneId, isShelf = false) {
     const scene = scenes[sceneId];
     if (!scene) return;
 
-    if (!isShelf && state.view === 'game') {
+    if (!isShelf) {
       state.scene = sceneId;
+      if (sceneId !== 's0_prologue') state.savedScene = sceneId;
     }
 
     setEmotion(scene.emotion || 'calm');
@@ -667,7 +658,7 @@
     setTimeout(() => {
       textEl.textContent = bodyText;
       textEl.classList.add('visible');
-    }, 70);
+    }, 40);
 
     if (!isShelf && state.clues.length) {
       clueBarEl.classList.add('show');
@@ -680,7 +671,7 @@
     choicesEl.innerHTML = '';
     choices.forEach(choice => {
       const btn = document.createElement('button');
-      btn.className = 'choice-btn' + (choice.gold ? ' gold' : '');
+      btn.className = 'choice-btn' + (choice.gold ? ' gold' : '') + (choice.subtle ? ' subtle' : '');
       btn.textContent = choice.text;
       btn.onclick = () => handleChoice(choice);
       choicesEl.appendChild(btn);
@@ -689,17 +680,50 @@
     if (!isShelf) saveCloud();
   }
 
-  async function handleChoice(choice) {
+  function openShelf() {
+    state.view = 'shelf';
+    const local = loadLocal('anemas');
+    if (local) applyProgress(local);
+    renderScene('shelf', true);
+
+    // Фоновая синхронизация с облаком, не блокирует экран
+    fetchCloud('anemas').then(cloudData => {
+      if (cloudData) {
+        applyProgress(cloudData);
+        setSyncStatus('Прогресс загружен из облака');
+        if (state.view === 'shelf') renderScene('shelf', true);
+      }
+    });
+  }
+
+  async function openBookAnemas() {
+    const local = loadLocal('anemas');
+    if (local) {
+      applyProgress(local);
+    } else {
+      const cloudData = await fetchCloud('anemas');
+      if (cloudData) {
+        applyProgress(cloudData);
+        setSyncStatus('Прогресс загружен из облака');
+      } else {
+        state.scene = 's0_prologue';
+        state.clues = [];
+        state.branchesDone = { ...DEFAULT_BRANCHES };
+      }
+    }
+    state.view = 'game';
+    renderScene(state.scene);
+  }
+
+  function handleChoice(choice) {
     haptic();
 
     if (choice.next === '__open_anemas') {
-      state.view = 'game';
-      state.bookId = 'anemas';
-      await loadProgress('anemas');
-      renderScene(state.scene);
+      openBookAnemas();
       return;
     }
     if (choice.next === '__soon') {
+      state.view = 'shelf';
       renderScene('soon_book', true);
       return;
     }
@@ -714,19 +738,16 @@
     if (choice.markBranch) state.branchesDone[choice.markBranch] = true;
 
     if (choice.next === 'shelf') {
-      await openShelf();
+      openShelf();
       return;
     }
     if (choice.next) {
       state.view = 'game';
-      if (state.scene === 's0_prologue' || state.scene === 'shelf' || !state.scene) {
-        state.savedScene = choice.next;
-      }
       renderScene(choice.next);
     }
   }
 
-  // Старт: показываем полку хроник
+  // Запуск: сразу рисуем полку
   openShelf();
 </script>
 </body>
