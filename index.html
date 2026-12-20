@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Кодекс Анемас</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #120d09;
@@ -39,7 +40,7 @@
     #scene-stage {
       position: relative;
       width: 100%;
-      height: 36dvh;
+      height: 44dvh;
       min-height: 240px;
       overflow: hidden;
       background: #0c0805;
@@ -99,7 +100,7 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 10px 14px 16px;
+      padding: 12px 16px 20px;
       gap: 10px;
       overflow-y: auto;
       background: linear-gradient(180deg, #17110c 0%, #120d09 100%);
@@ -114,8 +115,8 @@
     }
 
     #scene-text {
-      font-size: 14.5px;
-      line-height: 1.48;
+      font-size: 15.5px;
+      line-height: 1.58;
       white-space: pre-line;
       color: var(--text);
       opacity: 0;
@@ -170,6 +171,13 @@
       border-color: var(--gold);
       background: rgba(207, 164, 90, 0.18);
     }
+
+    #sync-status {
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0.75;
+      min-height: 14px;
+    }
   </style>
 </head>
 <body>
@@ -187,12 +195,13 @@
     <div id="scene-title">Кодекс Анемас</div>
     <div id="scene-text"></div>
     <div id="clue-bar"></div>
+    <div id="sync-status"></div>
     <div class="choices" id="choices-container"></div>
   </div>
 </div>
 
 <script>
-  // Авто-подстраховка, если картинка лежит с одинарным .png
+  // ===== Авто-подстраховка имени картинок =====
   document.querySelectorAll('.portrait-layer').forEach(img => {
     img.addEventListener('error', function () {
       if (this.src.endsWith('.png.png')) {
@@ -201,6 +210,7 @@
     });
   });
 
+  // ===== Telegram =====
   const tg = window.Telegram?.WebApp;
   if (tg) {
     tg.ready();
@@ -209,6 +219,24 @@
     tg.setBackgroundColor?.('#120d09');
   }
 
+  // ===== Supabase (ВСТАВЬ СВОЙ PUBLISHABLE KEY НИЖЕ) =====
+  const SUPABASE_URL = 'https://pohvdmrkyiqtbhqjipl.supabase.co';
+  const SUPABASE_KEY = 'ВСТАВЬ_СЮДА_PUBLISHABLE_KEY';
+
+  let supabaseClient = null;
+  if (window.supabase && SUPABASE_KEY && !SUPABASE_KEY.startsWith('ВСТАВЬ')) {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  }
+
+  // ID игрока из Telegram (если открыто вне TG — тестовый числовой ID)
+  const userId = tg?.initDataUnsafe?.user?.id || 999999999;
+  const syncEl = document.getElementById('sync-status');
+
+  function setSyncStatus(text) {
+    if (syncEl) syncEl.textContent = text;
+  }
+
+  // ===== Состояние =====
   const state = {
     scene: 's0_prologue',
     emotion: 'calm',
@@ -216,6 +244,78 @@
     branchesDone: { khartsmen: false, grigory: false, soranzo: false }
   };
 
+  // ===== Локальное сохранение (подстраховка) =====
+  function saveLocal() {
+    try {
+      localStorage.setItem('anemas_state_' + userId, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem('anemas_state_' + userId);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.scene) state.scene = parsed.scene;
+        if (Array.isArray(parsed.clues)) state.clues = parsed.clues;
+        if (parsed.branchesDone) state.branchesDone = parsed.branchesDone;
+      }
+    } catch (e) {}
+  }
+
+  // ===== Облачное сохранение (Supabase) =====
+  async function saveCloud() {
+    saveLocal();
+    if (!supabaseClient) {
+      setSyncStatus('Сохранено на устройстве');
+      return;
+    }
+    try {
+      const { error } = await supabaseClient
+        .from('player_progress')
+        .upsert({
+          user_id: userId,
+          scene: state.scene,
+          clues: state.clues,
+          branches_done: state.branchesDone,
+          updated_at: new Date().toISOString()
+        });
+      if (error) throw error;
+      setSyncStatus('Прогресс сохранён в облаке');
+    } catch (err) {
+      console.warn('Supabase save error:', err);
+      setSyncStatus('Сохранено локально (облако недоступно)');
+    }
+  }
+
+  async function loadCloud() {
+    loadLocal();
+    if (!supabaseClient) {
+      renderScene(state.scene);
+      return;
+    }
+    try {
+      const { data, error } = await supabaseClient
+        .from('player_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (data) {
+        state.scene = data.scene || state.scene;
+        state.clues = Array.isArray(data.clues) ? data.clues : state.clues;
+        state.branchesDone = data.branches_done || state.branchesDone;
+        setSyncStatus('Прогресс загружен из облака');
+      }
+    } catch (err) {
+      console.warn('Supabase load error:', err);
+    }
+    renderScene(state.scene);
+  }
+
+  // ===== Сцены =====
   const scenes = {
     s0_prologue: {
       title: 'Пролог · Константинополь, 27 мая 1453',
@@ -529,6 +629,8 @@
       btn.onclick = () => handleChoice(choice);
       choicesEl.appendChild(btn);
     });
+
+    saveCloud();
   }
 
   function handleChoice(choice) {
@@ -541,7 +643,7 @@
     if (choice.next) renderScene(choice.next);
   }
 
-  renderScene(state.scene);
+  loadCloud();
 </script>
 </body>
 </html>
