@@ -9,7 +9,6 @@
   <style>
     :root {
       --bg: #120d09;
-      --panel: #17110c;
       --text: #efe3cc;
       --muted: #b9a688;
       --gold: #cfa45a;
@@ -40,11 +39,22 @@
     #scene-stage {
       position: relative;
       width: 100%;
-      height: 34dvh;
-      min-height: 190px;
+      height: 36dvh;
+      min-height: 200px;
       overflow: hidden;
       background: #0c0805;
       flex-shrink: 0;
+    }
+
+    /* ===== Сцена персонажа (внутри книги) ===== */
+    #portrait-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: none;
+    }
+    #scene-stage.game-mode #portrait-stage {
+      display: block;
     }
 
     .portrait-layer {
@@ -53,47 +63,149 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 20%;
+      object-position: center 18%;
       opacity: 0;
-      transform: scale(1.03);
-      transition: opacity 0.55s ease, transform 0.7s ease;
+      transform: scale(1.02);
+      transition: opacity 0.5s ease, transform 0.7s ease;
       pointer-events: none;
       animation: breathe 5s infinite ease-in-out;
+      color: transparent;
+      font-size: 0;
     }
-
-    .portrait-layer.active {
-      opacity: 1;
-      transform: scale(1);
-    }
+    .portrait-layer.active { opacity: 1; transform: scale(1); }
 
     @keyframes breathe {
       0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.015) translateY(-2px); }
+      50% { transform: scale(1.012) translateY(-2px); }
+    }
+
+    /* ===== Сцена полки хроник (главный экран) ===== */
+    #shelf-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: none;
+      background: radial-gradient(circle at 25% 30%, #352212 0%, #160e08 62%, #0b0704 100%);
+      overflow: hidden;
+    }
+    #scene-stage.shelf-mode #shelf-stage {
+      display: block;
+    }
+
+    #shelf-wrap {
+      position: absolute;
+      inset: -2%;
+      animation: shelfPan 18s ease-in-out infinite alternate;
+    }
+    @keyframes shelfPan {
+      0% { transform: scale(1.0) translate(0px, 0px); }
+      100% { transform: scale(1.045) translate(-6px, -4px); }
+    }
+
+    #shelf-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 42%;
+      display: block;
+      color: transparent;
+      font-size: 0;
+    }
+
+    #shelf-svg {
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+
+    /* Анимации поверх картинки полки: пламя лампы, печать, пылинки */
+    .lamp-glow {
+      position: absolute;
+      left: 8%;
+      top: 6%;
+      width: 28%;
+      height: 46%;
+      pointer-events: none;
+      background: radial-gradient(circle at 48% 46%, rgba(255, 198, 92, 0.62), rgba(230, 130, 35, 0.22) 42%, transparent 72%);
+      mix-blend-mode: screen;
+      animation: lampFlicker 3.1s infinite ease-in-out;
+    }
+    @keyframes lampFlicker {
+      0%, 100% { opacity: 0.72; transform: scale(1, 1); }
+      25% { opacity: 0.95; transform: scale(1.03, 1.06); }
+      55% { opacity: 0.62; transform: scale(0.98, 0.96); }
+      80% { opacity: 0.9; transform: scale(1.02, 1.04); }
+    }
+
+    .lamp-core {
+      position: absolute;
+      left: 15.6%;
+      top: 17%;
+      width: 22px;
+      height: 38px;
+      pointer-events: none;
+      border-radius: 50% 50% 45% 45%;
+      background: radial-gradient(ellipse at 50% 65%, #fff6c2 0%, #ffc14d 45%, rgba(255, 130, 20, 0) 75%);
+      filter: blur(1.5px);
+      mix-blend-mode: screen;
+      animation: coreFlicker 2.3s infinite ease-in-out;
+    }
+    @keyframes coreFlicker {
+      0%, 100% { transform: translateY(0) scale(1, 1); opacity: 0.85; }
+      35% { transform: translateY(-1px) scale(1.06, 1.12); opacity: 1; }
+      70% { transform: translateY(0.5px) scale(0.95, 0.94); opacity: 0.75; }
+    }
+
+    .seal-glow {
+      position: absolute;
+      left: 17%;
+      top: 54%;
+      width: 110px;
+      height: 110px;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(220, 70, 50, 0.26), transparent 68%);
+      mix-blend-mode: screen;
+      animation: sealPulse 4.5s infinite ease-in-out;
+    }
+    @keyframes sealPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.95); }
+      50% { opacity: 0.75; transform: scale(1.12); }
+    }
+
+    .dust-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .dust {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #ffd88a;
+      opacity: 0;
+      box-shadow: 0 0 6px rgba(255, 205, 110, 0.8);
+      animation: floatDust linear infinite;
+    }
+    @keyframes floatDust {
+      0% { transform: translateY(12px) translateX(0); opacity: 0; }
+      20% { opacity: 0.65; }
+      80% { opacity: 0.35; }
+      100% { transform: translateY(-85px) translateX(18px); opacity: 0; }
     }
 
     .vignette-bottom {
       position: absolute;
       inset: 0;
+      z-index: 6;
       pointer-events: none;
       background: linear-gradient(
         180deg,
-        rgba(18, 13, 9, 0.08) 0%,
-        rgba(18, 13, 9, 0.18) 55%,
-        rgba(18, 13, 9, 0.96) 100%
+        rgba(18, 13, 9, 0.04) 0%,
+        rgba(18, 13, 9, 0.16) 58%,
+        rgba(18, 13, 9, 0.98) 100%
       );
-    }
-
-    .candle-pulse {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(circle at 15% 25%, rgba(255, 180, 70, 0.16), transparent 50%);
-      animation: pulse 4s infinite ease-in-out;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 0.5; }
-      50% { opacity: 0.95; }
     }
 
     #story-panel {
@@ -101,9 +213,36 @@
       display: flex;
       flex-direction: column;
       padding: 10px 14px max(16px, env(safe-area-inset-bottom));
-      gap: 8px;
+      gap: 7px;
       overflow-y: auto;
       background: linear-gradient(180deg, #17110c 0%, #120d09 100%);
+    }
+
+    #nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 28px;
+    }
+    .nav-left, .nav-right {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .nav-btn {
+      background: rgba(239, 227, 204, 0.07);
+      border: 1px solid rgba(207, 164, 90, 0.28);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .nav-btn:active {
+      background: rgba(207, 164, 90, 0.22);
+      color: var(--text);
     }
 
     #scene-title {
@@ -111,7 +250,7 @@
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--gold);
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
     #scene-text {
@@ -120,14 +259,10 @@
       white-space: pre-line;
       color: var(--text);
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(5px);
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
-
-    #scene-text.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    #scene-text.visible { opacity: 1; transform: translateY(0); }
 
     #clue-bar {
       font-size: 12px;
@@ -136,7 +271,6 @@
       padding-left: 8px;
       display: none;
     }
-
     #clue-bar.show { display: block; }
 
     .choices {
@@ -151,7 +285,7 @@
       background: var(--btn);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 13px 14px;
+      padding: 12px 14px;
       border-radius: 12px;
       font-size: 14px;
       line-height: 1.35;
@@ -160,61 +294,152 @@
       cursor: pointer;
       transition: background 0.2s, border-color 0.2s, transform 0.1s;
     }
-
     .choice-btn:active {
       background: var(--btn-active);
       border-color: var(--gold);
       transform: scale(0.99);
     }
-
     .choice-btn.gold {
       border-color: var(--gold);
-      background: rgba(207, 164, 90, 0.18);
+      background: rgba(207, 164, 90, 0.2);
     }
-
     .choice-btn.subtle {
       font-size: 13px;
       color: var(--muted);
       border-color: rgba(207, 164, 90, 0.18);
       background: transparent;
     }
-
-    #sync-status {
-      font-size: 11px;
-      color: var(--muted);
-      opacity: 0.75;
-      min-height: 14px;
-    }
   </style>
 </head>
 <body>
 
 <div id="app">
-  <div id="scene-stage">
-    <img class="portrait-layer active" data-emotion="calm" src="metochites_calm.png.png" alt="Метохит">
-    <img class="portrait-layer" data-emotion="suspicious" src="metochites_suspicious.png.png" alt="Метохит">
-    <img class="portrait-layer" data-emotion="scared" src="metochites_scared.png.png" alt="Метохит">
-    <div class="candle-pulse"></div>
+  <div id="scene-stage" class="shelf-mode">
+
+    <!-- Портреты внутри книги -->
+    <div id="portrait-stage">
+      <img class="portrait-layer active" data-emotion="calm" src="metochites_calm.png.png" alt="">
+      <img class="portrait-layer" data-emotion="suspicious" src="metochites_suspicious.png.png" alt="">
+      <img class="portrait-layer" data-emotion="scared" src="metochites_scared.png.png" alt="">
+    </div>
+
+    <!-- Живая полка хроник на главном экране -->
+    <div id="shelf-stage">
+      <div id="shelf-wrap">
+        <img id="shelf-img" src="shelf_books.png" alt="">
+        <!-- Резервный SVG, если картинка ещё не загружена -->
+        <svg id="shelf-svg" viewBox="0 0 800 480" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f3d48b"/>
+              <stop offset="50%" stop-color="#cfa45a"/>
+              <stop offset="100%" stop-color="#76531d"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="378" width="800" height="102" fill="#160e08"/>
+          <rect x="0" y="374" width="800" height="9" fill="#3d2917"/>
+          <g transform="translate(170, 210)">
+            <rect x="18" y="130" width="44" height="12" rx="4" fill="url(#gold)"/>
+            <rect x="30" y="96" width="20" height="36" fill="#5e4321"/>
+            <rect x="28" y="20" width="24" height="58" rx="4" fill="#dfd0ab"/>
+            <path d="M40 12 C28 -10, 33 -32, 40 -46 C47 -32, 52 -10, 40 12 Z" fill="#ffa938"/>
+          </g>
+          <g transform="translate(295, 330)">
+            <rect x="0" y="0" width="190" height="34" fill="#22314a" stroke="#1b1007" stroke-width="3"/>
+            <rect x="0" y="-34" width="170" height="32" fill="#5c2518" stroke="#1b1007" stroke-width="3"/>
+            <rect x="0" y="-64" width="150" height="28" fill="#5c431b" stroke="#1b1007" stroke-width="3"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="lamp-glow"></div>
+      <div class="lamp-core"></div>
+      <div class="seal-glow"></div>
+      <div class="dust-layer" id="dust-layer"></div>
+    </div>
+
     <div class="vignette-bottom"></div>
   </div>
 
   <div id="story-panel">
+    <div id="nav-row">
+      <div class="nav-left">
+        <button class="nav-btn" id="btn-shelf" style="display:none;">🏠 Полка</button>
+        <button class="nav-btn" id="btn-back" style="display:none;">← Назад</button>
+      </div>
+      <div class="nav-right">
+        <button class="nav-btn" id="btn-sound">🔊 Звук: вкл</button>
+      </div>
+    </div>
     <div id="scene-title">Скрипторий</div>
     <div id="scene-text"></div>
     <div id="clue-bar"></div>
-    <div id="sync-status"></div>
     <div class="choices" id="choices-container"></div>
   </div>
 </div>
 
 <script>
-  // ===== Подстраховка имён картинок =====
-  document.querySelectorAll('.portrait-layer').forEach(img => {
+  // ===== Генерация пылинок над полкой =====
+  (function initDust() {
+    const layer = document.getElementById('dust-layer');
+    for (let i = 0; i < 14; i++) {
+      const d = document.createElement('div');
+      d.className = 'dust';
+      d.style.left = (8 + Math.random() * 75) + '%';
+      d.style.top = (38 + Math.random() * 42) + '%';
+      d.style.animationDuration = (5 + Math.random() * 7) + 's';
+      d.style.animationDelay = (-Math.random() * 8) + 's';
+      d.style.width = d.style.height = (2 + Math.random() * 2.5) + 'px';
+      layer.appendChild(d);
+    }
+  })();
+
+  // ===== Надёжная загрузка картинок с несколькими fallback-вариантами =====
+  function setupImageFallback(img, candidates) {
+    if (!img || !candidates || !candidates.length) return;
+    let idx = 0;
+    img.dataset.fbIdx = '0';
     img.addEventListener('error', function () {
-      if (this.src.endsWith('.png.png')) {
-        this.src = this.src.replace('.png.png', '.png');
+      idx++;
+      if (idx < candidates.length) {
+        img.dataset.fbIdx = String(idx);
+        img.src = candidates[idx];
+      } else {
+        img.style.opacity = '0';
+        if (img.id === 'shelf-img') {
+          img.style.display = 'none';
+          const svg = document.getElementById('shelf-svg');
+          if (svg) svg.style.display = 'block';
+        }
       }
     });
+  }
+
+  // Портреты Метохита: и .png.png, и .png
+  document.querySelectorAll('.portrait-layer').forEach((img, i) => {
+    const names = ['calm', 'suspicious', 'scared'][i];
+    setupImageFallback(img, [
+      `metochites_${names}.png.png`,
+      `metochites_${names}.png`,
+      `./metochites_${names}.png.png`,
+      `./metochites_${names}.png`
+    ]);
+  });
+
+  // Картинка полки: .png.png, .png, .jpg
+  const shelfImg = document.getElementById('shelf-img');
+  setupImageFallback(shelfImg, [
+    'shelf_books.png',
+    'shelf_books.png.png',
+    'shelf_books.jpg',
+    'shelf_books.jpeg'
+  ]);
+  shelfImg.addEventListener('load', () => {
+    if (shelfImg.naturalWidth > 20) {
+      shelfImg.style.display = 'block';
+      const svg = document.getElementById('shelf-svg');
+      if (svg) svg.style.display = 'none';
+    }
   });
 
   // ===== Telegram =====
@@ -225,156 +450,611 @@
     tg.setHeaderColor?.('#120d09');
     tg.setBackgroundColor?.('#120d09');
   }
-
-  function haptic() {
-    try { tg?.HapticFeedback?.impactOccurred?.('light'); } catch (e) {}
+  function haptic(type = 'light') {
+    try { tg?.HapticFeedback?.impactOccurred?.(type); } catch (e) {}
   }
 
-  // ===== CONFIG =====
+  // ===== Supabase =====
   const SUPABASE_URL = 'https://pohvdmrkyiqtbhqjipl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_DD7gdet0ZXALH0a_NoaRhQ_vh8qrgUh';
-
   let supabaseClient = null;
   try {
-    if (window.supabase) {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    }
-  } catch (e) {
-    console.warn('Supabase init error:', e);
-  }
+    if (window.supabase) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } catch (e) {}
 
   const userId = tg?.initDataUnsafe?.user?.id || 999999999;
-  const syncEl = document.getElementById('sync-status');
-  function setSyncStatus(text) { if (syncEl) syncEl.textContent = text; }
+  const STORAGE_KEY = 'anemas_progress_v4';
+  const TG_CLOUD_KEY = 'anemas_progress_v4';
+  const BOOK_ID = 'anemas';
+
+  // ===== Музыкальный движок (WAV в памяти + вывод на динамик iPhone/Android) =====
+  const AudioEngine = (() => {
+    const SR = 22050;
+    let enabled = true;
+    let assetsReady = false;
+    let unlocked = false;
+    let currentMode = 'shelf';
+
+    let shelfBgm = null;
+    let storyBgm = null;
+    let shelfUrl = null;
+    let storyUrl = null;
+    const sfxUrls = {};
+    const sfxEls = {};
+
+    function writeStr(view, offset, str) {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    }
+
+    function encodeWav(samples) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      writeStr(view, 0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(view, 8, 'WAVE');
+      writeStr(view, 12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, SR, true);
+      view.setUint32(28, SR * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(view, 36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      let pos = 44;
+      for (let i = 0; i < samples.length; i++) {
+        let s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        pos += 2;
+      }
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    // Мягкая струна/лира/арфа
+    function addPluck(buf, startSec, freq, durSec, amp) {
+      const start = Math.floor(startSec * SR);
+      const len = Math.floor(durSec * SR);
+      for (let i = 0; i < len; i++) {
+        const idx = start + i;
+        if (idx >= buf.length) break;
+        const t = i / SR;
+        const att = Math.min(1, t / 0.025);
+        let s = 0;
+        for (let h = 1; h <= 4; h++) {
+          const decay = Math.exp(-t * (1.7 + h * 0.75));
+          s += Math.sin(2 * Math.PI * freq * h * t) * (1 / Math.pow(h, 1.55)) * decay;
+        }
+        buf[idx] += s * att * amp;
+      }
+    }
+
+    // Тёплый виолончельный/хоровой пэд
+    function addPad(buf, startSec, durSec, freq, amp) {
+      const start = Math.floor(startSec * SR);
+      const len = Math.floor(durSec * SR);
+      const attSec = Math.min(1.1, durSec * 0.3);
+      const relSec = Math.min(1.2, durSec * 0.35);
+      for (let i = 0; i < len; i++) {
+        const idx = start + i;
+        if (idx >= buf.length) break;
+        const t = i / SR;
+        let env = 1;
+        if (t < attSec) env = 0.5 - 0.5 * Math.cos(Math.PI * t / attSec);
+        else if (t > durSec - relSec) env = 0.5 - 0.5 * Math.cos(Math.PI * (durSec - t) / relSec);
+        const vib = 1 + 0.0025 * Math.sin(2 * Math.PI * 0.22 * t + startSec);
+        let s =
+          Math.sin(2 * Math.PI * freq * vib * t) * 0.66 +
+          Math.sin(2 * Math.PI * freq * 2 * t) * 0.22 +
+          Math.sin(2 * Math.PI * freq * 3 * t) * 0.08;
+        buf[idx] += s * env * amp;
+      }
+    }
+
+    function addLowPulse(buf, startSec, freq, durSec, amp) {
+      const start = Math.floor(startSec * SR);
+      const len = Math.floor(durSec * SR);
+      for (let i = 0; i < len; i++) {
+        const idx = start + i;
+        if (idx >= buf.length) break;
+        const t = i / SR;
+        const env = Math.exp(-t * 4.5) * Math.min(1, t / 0.03);
+        const s = Math.sin(2 * Math.PI * freq * t) + 0.3 * Math.sin(2 * Math.PI * freq * 2 * t);
+        buf[idx] += s * env * amp;
+      }
+    }
+
+    function addBell(buf, startSec, freq, durSec, amp) {
+      const start = Math.floor(startSec * SR);
+      const len = Math.floor(durSec * SR);
+      const partials = [1, 2.0, 2.76, 4.07];
+      for (let i = 0; i < len; i++) {
+        const idx = start + i;
+        if (idx >= buf.length) break;
+        const t = i / SR;
+        const att = Math.min(1, t / 0.02);
+        let s = 0;
+        partials.forEach((p, k) => {
+          const dec = Math.exp(-t * (1.25 + k * 0.8));
+          s += Math.sin(2 * Math.PI * freq * p * t) * (1 / (k + 1.25)) * dec;
+        });
+        buf[idx] += s * att * amp;
+      }
+    }
+
+    function addEcho(buf, delaySec = 0.32, feedback = 0.28) {
+      const d = Math.floor(delaySec * SR);
+      for (let i = d; i < buf.length; i++) {
+        buf[i] += buf[i - d] * feedback;
+      }
+    }
+
+    function normalize(buf, target = 0.82) {
+      let max = 0.0001;
+      for (let i = 0; i < buf.length; i++) {
+        const a = Math.abs(buf[i]);
+        if (a > max) max = a;
+      }
+      const k = target / max;
+      for (let i = 0; i < buf.length; i++) buf[i] *= k;
+    }
+
+    // Главная тема полки: тёплая, мрачная, созерцательная (D minor/Dorian)
+    function buildShelfBgm() {
+      const dur = 20;
+      const buf = new Float32Array(Math.floor(dur * SR));
+
+      const chords = [
+        { t: 0.0, d: 5.5, freqs: [73.42, 146.83, 174.61, 220.00, 293.66] }, // Dm
+        { t: 4.8, d: 5.5, freqs: [65.41, 130.81, 174.61, 220.00, 261.63] }, // Cm/Dm
+        { t: 9.6, d: 5.5, freqs: [58.27, 116.54, 174.61, 233.08, 293.66] }, // Bb/Dm
+        { t: 14.4, d: 5.6, freqs: [55.00, 110.00, 164.81, 220.00, 261.63] } // A/Dm
+      ];
+      chords.forEach(ch => {
+        ch.freqs.forEach((f, idx) => addPad(buf, ch.t, ch.d, f, idx === 0 ? 0.095 : (idx === 1 ? 0.075 : 0.05)));
+      });
+
+      // Мягкая мелодия лиры
+      const melody = [
+        [0.25, 293.66, 2.0, 0.21],
+        [1.1, 349.23, 1.8, 0.17],
+        [1.95, 311.13, 2.1, 0.20],
+        [2.9, 293.66, 2.0, 0.17],
+        [3.8, 440.00, 1.9, 0.16],
+        [5.0, 392.00, 2.0, 0.19],
+        [5.9, 466.16, 2.0, 0.20],
+        [6.8, 440.00, 2.0, 0.17],
+        [7.8, 349.23, 1.8, 0.18],
+        [9.7, 311.13, 2.2, 0.20],
+        [10.8, 293.66, 2.0, 0.18],
+        [11.7, 523.25, 2.1, 0.18],
+        [12.7, 466.16, 2.0, 0.19],
+        [14.6, 440.00, 2.2, 0.20],
+        [15.6, 392.00, 2.0, 0.17],
+        [16.5, 349.23, 2.0, 0.17],
+        [17.5, 329.63, 2.1, 0.18],
+        [18.5, 293.66, 1.9, 0.17]
+      ];
+      melody.forEach(([t, f, d, a]) => addPluck(buf, t, f, d, a));
+
+      addBell(buf, 0.1, 146.83, 3.4, 0.09);
+      addBell(buf, 10.0, 130.81, 3.2, 0.075);
+
+      addEcho(buf, 0.34, 0.27);
+      normalize(buf, 0.80);
+      return URL.createObjectURL(encodeWav(buf));
+    }
+
+    // Тема внутри книги: глубже, тревожнее, с пульсом расследования
+    function buildStoryBgm() {
+      const dur = 20;
+      const buf = new Float32Array(Math.floor(dur * SR));
+
+      const chords = [
+        { t: 0.0, d: 5.0, freqs: [73.42, 146.83, 185.00, 220.00, 293.66] }, // Dm(add9)/Bb
+        { t: 4.4, d: 5.0, freqs: [69.30, 138.59, 174.61, 207.65, 261.63] }, // C#dim/Dm tension
+        { t: 8.8, d: 5.0, freqs: [65.41, 130.81, 164.81, 196.00, 246.94] }, // C/E tension
+        { t: 13.2, d: 6.4, freqs: [73.42, 146.83, 174.61, 207.65, 277.18] } // Dm b6
+      ];
+      chords.forEach(ch => {
+        ch.freqs.forEach((f, idx) => addPad(buf, ch.t, ch.d, f, idx === 0 ? 0.10 : 0.058));
+      });
+
+      // Низкий пульс (сердцебиение) каждые ~2.2 сек
+      for (let t = 0.4; t < dur - 1; t += 2.2) {
+        addLowPulse(buf, t, 55, 0.9, 0.16);
+        addLowPulse(buf, t + 0.28, 49, 0.8, 0.11);
+      }
+
+      // Разреженная тревожная мелодия
+      const melody = [
+        [0.5, 293.66, 2.2, 0.19],
+        [1.6, 311.13, 2.0, 0.18],
+        [2.7, 293.66, 2.0, 0.16],
+        [4.6, 440.00, 2.1, 0.18],
+        [5.8, 415.30, 2.0, 0.17],
+        [7.0, 392.00, 2.0, 0.16],
+        [9.0, 349.23, 2.0, 0.19],
+        [10.1, 329.63, 2.1, 0.18],
+        [11.3, 311.13, 2.0, 0.17],
+        [13.5, 587.33, 2.0, 0.18],
+        [14.6, 523.25, 2.0, 0.17],
+        [15.8, 466.16, 2.2, 0.19],
+        [17.0, 440.00, 2.0, 0.16],
+        [18.2, 349.23, 1.8, 0.16]
+      ];
+      melody.forEach(([t, f, d, a]) => addPluck(buf, t, f, d, a));
+
+      addBell(buf, 0.2, 146.83, 3.2, 0.08);
+      addEcho(buf, 0.36, 0.30);
+      normalize(buf, 0.82);
+      return URL.createObjectURL(encodeWav(buf));
+    }
+
+    function buildSfx(type) {
+      if (type === 'click') {
+        const buf = new Float32Array(Math.floor(0.09 * SR));
+        for (let i = 0; i < buf.length; i++) {
+          const t = i / SR;
+          buf[i] = Math.sin(2 * Math.PI * (520 - 140 * t / 0.09) * t) * Math.exp(-t * 36) * 0.48;
+        }
+        return URL.createObjectURL(encodeWav(buf));
+      }
+      if (type === 'page') {
+        const buf = new Float32Array(Math.floor(0.22 * SR));
+        let last = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const t = i / SR;
+          const env = Math.sin(Math.PI * (i / buf.length)) * Math.exp(-t * 5);
+          last = last * 0.8 + (Math.random() * 2 - 1) * 0.2;
+          buf[i] = (last * 0.75 + Math.sin(2 * Math.PI * 900 * t) * 0.25) * env * 0.5;
+        }
+        return URL.createObjectURL(encodeWav(buf));
+      }
+      if (type === 'clue') {
+        const buf = new Float32Array(Math.floor(1.2 * SR));
+        addPluck(buf, 0.0, 440.0, 1.0, 0.32);
+        addPluck(buf, 0.12, 587.33, 1.0, 0.35);
+        addBell(buf, 0.0, 587.33, 1.1, 0.15);
+        addEcho(buf, 0.26, 0.25);
+        normalize(buf, 0.78);
+        return URL.createObjectURL(encodeWav(buf));
+      }
+      if (type === 'bell') {
+        const buf = new Float32Array(Math.floor(2.8 * SR));
+        addBell(buf, 0.0, 146.83, 2.6, 0.34);
+        addBell(buf, 0.0, 220.0, 2.4, 0.18);
+        addBell(buf, 0.0, 293.66, 2.0, 0.14);
+        normalize(buf, 0.82);
+        return URL.createObjectURL(encodeWav(buf));
+      }
+      if (type === 'trap') {
+        const buf = new Float32Array(Math.floor(0.8 * SR));
+        for (let i = 0; i < buf.length; i++) {
+          const t = i / SR;
+          const env = Math.exp(-t * 6);
+          const thud = Math.sin(2 * Math.PI * (85 - 35 * t) * t) * 0.75;
+          buf[i] = thud * env * 0.75;
+        }
+        return URL.createObjectURL(encodeWav(buf));
+      }
+      if (type === 'intro') {
+        const buf = new Float32Array(Math.floor(3.2 * SR));
+        addPad(buf, 0.0, 3.0, 73.42, 0.15);
+        addPad(buf, 0.0, 3.0, 146.83, 0.13);
+        addPad(buf, 0.0, 3.0, 220.0, 0.09);
+        const arp = [293.66, 329.63, 349.23, 440.0, 587.33];
+        arp.forEach((f, i) => addPluck(buf, 0.12 + i * 0.17, f, 1.5, 0.23));
+        addBell(buf, 0.6, 146.83, 2.4, 0.14);
+        addEcho(buf, 0.3, 0.28);
+        normalize(buf, 0.82);
+        return URL.createObjectURL(encodeWav(buf));
+      }
+      return null;
+    }
+
+    function initAssets() {
+      if (assetsReady) return;
+      assetsReady = true;
+      try {
+        shelfUrl = buildShelfBgm();
+        storyUrl = buildStoryBgm();
+
+        shelfBgm = new Audio(shelfUrl);
+        shelfBgm.loop = true;
+        shelfBgm.playsInline = true;
+        shelfBgm.preload = 'auto';
+        shelfBgm.volume = 0;
+
+        storyBgm = new Audio(storyUrl);
+        storyBgm.loop = true;
+        storyBgm.playsInline = true;
+        storyBgm.preload = 'auto';
+        storyBgm.volume = 0;
+
+        ['click', 'page', 'clue', 'bell', 'trap', 'intro'].forEach(k => {
+          const url = buildSfx(k);
+          if (url) {
+            sfxUrls[k] = url;
+            const a = new Audio(url);
+            a.playsInline = true;
+            a.preload = 'auto';
+            sfxEls[k] = a;
+          }
+        });
+      } catch (e) {
+        console.warn('Audio init error:', e);
+      }
+    }
+
+    function fadeTo(el, targetVol, ms = 900) {
+      if (!el) return;
+      const steps = 18;
+      const startVol = el.volume;
+      const diff = targetVol - startVol;
+      let step = 0;
+      clearInterval(el._fadeTimer);
+      el._fadeTimer = setInterval(() => {
+        step++;
+        el.volume = Math.max(0, Math.min(1, startVol + diff * (step / steps)));
+        if (step >= steps) clearInterval(el._fadeTimer);
+      }, ms / steps);
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      if (!assetsReady) initAssets();
+      if (!enabled) return;
+
+      if (mode === 'shelf') {
+        if (storyBgm) fadeTo(storyBgm, 0, 600);
+        setTimeout(() => { if (currentMode === 'shelf' && storyBgm) storyBgm.pause(); }, 700);
+        if (shelfBgm) {
+          shelfBgm.play().then(() => fadeTo(shelfBgm, 0.58, 900)).catch(() => {});
+        }
+      } else {
+        if (shelfBgm) fadeTo(shelfBgm, 0, 600);
+        setTimeout(() => { if (currentMode === 'story' && shelfBgm) shelfBgm.pause(); }, 700);
+        if (storyBgm) {
+          storyBgm.play().then(() => fadeTo(storyBgm, 0.58, 900)).catch(() => {});
+        }
+      }
+    }
+
+    function unlock() {
+      if (!assetsReady) initAssets();
+      unlocked = true;
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (e) {}
+      if (enabled) setMode(currentMode);
+    }
+
+    function playSfx(type) {
+      if (!enabled || !unlocked) return;
+      if (!assetsReady) initAssets();
+      const url = sfxUrls[type];
+      if (!url) return;
+      try {
+        const a = new Audio(url);
+        a.playsInline = true;
+        a.volume = type === 'click' ? 0.5 : 0.72;
+        a.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    function setEnabled(val) {
+      enabled = val;
+      if (val) {
+        unlock();
+        setMode(currentMode);
+      } else {
+        if (shelfBgm) shelfBgm.pause();
+        if (storyBgm) storyBgm.pause();
+      }
+    }
+
+    function isEnabled() { return enabled; }
+
+    return { initAssets, unlock, playSfx, setEnabled, isEnabled, setMode };
+  })();
+
+  setTimeout(() => AudioEngine.initAssets(), 100);
+  ['pointerdown', 'touchstart', 'click'].forEach(ev => {
+    window.addEventListener(ev, () => AudioEngine.unlock(), { passive: true });
+  });
+
+  const soundBtn = document.getElementById('btn-sound');
+  soundBtn.onclick = (e) => {
+    e.stopPropagation();
+    const next = !AudioEngine.isEnabled();
+    AudioEngine.setEnabled(next);
+    soundBtn.textContent = next ? '🔊 Звук: вкл' : '🔇 Без звука';
+    haptic();
+  };
 
   // ===== Состояние =====
+  const DEFAULT_BRANCHES = { khartsmen: false, grigory: false, soranzo: false };
+
+  const CLUES = {
+    WAX: 'Воск на изломе и надрезанное звено цепи',
+    SEAL: 'Печать с императорским вензелем',
+    FAKE: 'Подделка: слишком свежий пергамент',
+    GLOVE: 'След тяжёлой перчатки'
+  };
+
   const state = {
     view: 'shelf',
-    bookId: 'anemas',
     scene: 's0_prologue',
     emotion: 'calm',
     clues: [],
-    branchesDone: { khartsmen: false, grigory: false, soranzo: false },
-    hasSave: false,
-    savedScene: 's0_prologue',
-    cloudLoaded: false
+    branchesDone: { ...DEFAULT_BRANCHES },
+    history: [],
+    hasStarted: false,
+    updatedAt: 0
   };
 
-  const DEFAULT_BRANCHES = { khartsmen: false, grigory: false, soranzo: false };
-
-  // ===== Локальное сохранение =====
-  function saveLocal() {
-    try {
-      localStorage.setItem(`anemas_${state.bookId}_${userId}`, JSON.stringify({
-        scene: state.scene,
-        clues: state.clues,
-        branchesDone: state.branchesDone,
-        savedScene: state.savedScene
-      }));
-    } catch (e) {}
+  function serialize() {
+    return {
+      scene: state.scene,
+      clues: state.clues,
+      branchesDone: state.branchesDone,
+      history: state.history.slice(-15),
+      hasStarted: state.hasStarted,
+      updatedAt: state.updatedAt || Date.now()
+    };
   }
 
-  function loadLocal(bookId) {
+  function applyData(data) {
+    if (!data || typeof data !== 'object') return;
+    if (typeof data.scene === 'string' && scenes[data.scene]) state.scene = data.scene;
+    if (Array.isArray(data.clues)) state.clues = data.clues;
+    if (data.branchesDone && typeof data.branchesDone === 'object') {
+      state.branchesDone = { ...DEFAULT_BRANCHES, ...data.branchesDone };
+    }
+    if (Array.isArray(data.history)) state.history = data.history.slice(-15);
+    state.hasStarted = Boolean(data.hasStarted || (data.scene && data.scene !== 's0_prologue' && data.scene !== 'shelf'));
+    state.updatedAt = Number(data.updatedAt) || Date.now();
+  }
+
+  // ===== Сохранение / загрузка =====
+  function saveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize())); } catch (e) {}
+  }
+  function loadLocal() {
     try {
-      const raw = localStorage.getItem(`anemas_${bookId}_${userId}`);
+      const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return JSON.parse(raw);
     } catch (e) {}
     return null;
   }
 
-  function applyProgress(data) {
-    if (!data) return;
-    state.scene = data.scene || 's0_prologue';
-    state.savedScene = data.scene || 's0_prologue';
-    state.clues = Array.isArray(data.clues) ? data.clues : [];
-    state.branchesDone = data.branchesDone || data.branches_done || { ...DEFAULT_BRANCHES };
-    state.hasSave = Boolean(data.scene && data.scene !== 's0_prologue');
+  function saveTgCloud() {
+    try {
+      if (tg?.CloudStorage?.setItem) {
+        tg.CloudStorage.setItem(TG_CLOUD_KEY, JSON.stringify(serialize()), () => {});
+      }
+    } catch (e) {}
+  }
+  function loadTgCloud() {
+    return new Promise(resolve => {
+      try {
+        if (!tg?.CloudStorage?.getItem) return resolve(null);
+        tg.CloudStorage.getItem(TG_CLOUD_KEY, (err, val) => {
+          if (err || !val) return resolve(null);
+          try { resolve(JSON.parse(val)); } catch (e) { resolve(null); }
+        });
+      } catch (e) { resolve(null); }
+    });
   }
 
-  // ===== Облачное сохранение с таймаутом =====
-  async function withTimeout(promise, ms = 2500) {
+  function withTimeout(promise, ms = 2500) {
     return Promise.race([
       promise,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
     ]);
   }
 
   async function saveCloud() {
+    const payload = serialize();
     saveLocal();
-    if (!supabaseClient) {
-      setSyncStatus('Сохранено на устройстве');
-      return;
-    }
+    saveTgCloud();
+    if (!supabaseClient) return;
     try {
       const res = await withTimeout(
         supabaseClient.from('player_progress').upsert({
           user_id: userId,
-          book_id: state.bookId,
-          scene: state.scene,
-          clues: state.clues,
-          branches_done: state.branchesDone,
-          updated_at: new Date().toISOString()
+          book_id: BOOK_ID,
+          scene: payload.scene,
+          clues: payload.clues,
+          branches_done: payload.branchesDone,
+          updated_at: new Date(payload.updatedAt).toISOString()
         }, { onConflict: 'user_id,book_id' }),
-        3000
+        2200
       );
       if (res.error) throw res.error;
-      setSyncStatus('Прогресс сохранён в облаке');
-    } catch (err) {
-      console.warn('Supabase save:', err);
-      setSyncStatus('Сохранено на устройстве');
+    } catch (err1) {
+      try {
+        await withTimeout(
+          supabaseClient.from('player_progress').upsert({
+            user_id: userId,
+            scene: payload.scene,
+            clues: payload.clues,
+            branches_done: payload.branchesDone,
+            updated_at: new Date(payload.updatedAt).toISOString()
+          }, { onConflict: 'user_id' }),
+          1800
+        );
+      } catch (err2) {}
     }
   }
 
-  async function fetchCloud(bookId) {
-    if (!supabaseClient) return null;
-    try {
-      const res = await withTimeout(
-        supabaseClient
-          .from('player_progress')
-          .select('*')
-          .eq('user_id', userId)
-          .eq('book_id', bookId)
-          .maybeSingle(),
-        2500
-      );
-      if (res.error) throw res.error;
-      return res.data || null;
-    } catch (err) {
-      console.warn('Supabase load:', err);
-      return null;
+  async function loadCloud() {
+    const candidates = [];
+    const tgData = await loadTgCloud();
+    if (tgData) candidates.push(tgData);
+
+    if (supabaseClient) {
+      try {
+        const res = await withTimeout(
+          supabaseClient.from('player_progress').select('*')
+            .eq('user_id', userId).eq('book_id', BOOK_ID).maybeSingle(),
+          2200
+        );
+        if (!res.error && res.data) {
+          candidates.push({
+            scene: res.data.scene,
+            clues: res.data.clues,
+            branchesDone: res.data.branches_done,
+            updatedAt: new Date(res.data.updated_at).getTime()
+          });
+        }
+      } catch (e) {}
     }
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    return candidates[0];
   }
 
   // ===== Сцены =====
   const scenes = {
     shelf: {
       title: 'Скрипторий · Полка хроник',
-      emotion: 'calm',
-      textDynamic: () =>
-        'Архив интерактивных исторических детективов.\n\nВыбери манускрипт на полке:',
+      shelf: true,
+      textDynamic: () => 'Архив интерактивных исторических детективов.\n\nВыбери манускрипт на полке:',
       dynamicChoices: () => {
-        const local = loadLocal('anemas');
-        const hasProgress = Boolean(local?.scene && local.scene !== 's0_prologue');
-        return [
+        const saved = loadLocal();
+        const sceneSaved = saved?.scene && saved.scene !== 's0_prologue';
+        const choices = [
           {
-            text: hasProgress
+            text: sceneSaved
               ? '📖 Кодекс Анемас — продолжить расследование'
               : '📖 Кодекс Анемас — Константинополь, 1453 (начать)',
-            next: '__open_anemas',
+            action: 'open_book',
             gold: true
           },
           {
             text: '📕 Следующая хроника — в работе (Глава II)',
-            next: '__soon',
+            next: 'soon_book',
             subtle: true
           }
         ];
+        if (sceneSaved) {
+          choices.push({
+            text: '↺ Начать «Кодекс Анемас» заново',
+            action: 'reset_book',
+            subtle: true
+          });
+        }
+        return choices;
       }
     },
 
     soon_book: {
-      title: 'Следующая хроника',
-      emotion: 'calm',
+      title: 'Следующая хроника · В переписывании',
+      shelf: true,
       text: 'Следующий манускрипт ещё переписывают в скриптории.\n\nОн появится на полке позже — следи за обновлениями.',
       choices: [
         { text: '← Назад на полку хроник', next: 'shelf', subtle: true }
@@ -392,47 +1072,70 @@
 
 Сегодня утром ты приходишь в скрипторий и видишь: цепи перерезаны, пюпитр пуст. Кодекса нет.`,
       choices: [
-        { text: 'Начать расследование', next: 's1_discovery' }
+        { text: 'Начать расследование', next: 's1_discovery', sfx: 'page' }
       ]
     },
 
     s1_discovery: {
       title: 'Скрипторий Святой Софии · Утро 28 мая',
       emotion: 'suspicious',
-      text: `На пюпитре остались только вмятины от цепей. Цепи перерезаны — не грубо, а с каким-то странным изяществом, будто вор знал, где именно звено слабее.
+      text: `На пюпитре остались вмятины от цепей. Цепи перерезаны — не грубо, а с каким-то странным изяществом, будто вор знал, где именно звено слабее.
 
 Ты наклонился ближе. Запах воска — тонкий, сладковатый, не похожий на свечи скриптория. И след на полированном дереве: широкая полоса, будто кто-то опёрся тяжёлой перчаткой.
 
 За спиной послышались шаги. В дверном проёме замерли трое: переписчик Иоанн Хартсмен, монах-исихаст Григорий и венецианский купец Марко Соранцо.`,
       choices: [
-        { text: 'Осмотреть пюпитр и цепи', next: 's1_examine' },
+        { text: 'Осмотреть цепи и пюпитр', next: 's1_examine' },
+        { text: 'Вспомнить пророчество о Золотых воротах', next: 's1_lore' },
         { text: 'Сразу перейти к допросу', next: 's2_hub' }
       ]
     },
 
     s1_examine: {
-      title: 'Улика · Пюпитр',
+      title: 'Улика · Пюпитр и цепи',
       emotion: 'suspicious',
       text: `Воск ещё мягкий на изломе — его размяли не больше часа назад. След перчатки широкий, с двойным швом: такие не носят переписчики и монахи.
 
-На полу под пюпитром — крошечная восковая печать. Ты поднял её к свету. На обратной стороне — фрагмент вензеля. Слишком знакомого.`,
+На полу под пюпитром — крошечная восковая печать. Ты поднял её к свету. На обратной стороне — фрагмент вензеля. Слишком знакомого для простого вора.`,
       choices: [
-        { text: 'Спрятать печать и перейти к допросу', next: 's2_hub', addClue: 'Печать с фрагментом вензеля' }
+        { text: 'Спрятать печать и перейти к допросу', next: 's2_hub', addClue: CLUES.WAX, sfx: 'clue' },
+        { text: 'Вернуться к осмотру', next: 's1_discovery', subtle: true }
+      ]
+    },
+
+    s1_lore: {
+      title: 'Предание · Кодекс Анемас',
+      emotion: 'calm',
+      text: `Ты вспоминаешь строки, что ходили среди библиотекарей: «Кто войдёт в Царьград через Золотые ворота, тот удержит город».
+
+Под Золотыми воротами, в темнице Анемас, по преданию, был подземный ход. Кодекс описывал его и пророчество. Одни считали это оружием, другие — ловушкой для осаждённых: ведь Золотые ворота замурованы уже столетия.
+
+Если кодекс понадобился кому-то в эту ночь, то не грабителю. Кому-то, кто верит в пророчество до последнего.`,
+      choices: [
+        { text: 'Вернуться к пюпитру', next: 's1_discovery', subtle: true },
+        { text: 'Перейти к подозреваемым', next: 's2_hub' }
       ]
     },
 
     s2_hub: {
       title: 'Расследование · Кто украл кодекс?',
       emotion: 'suspicious',
-      text: `Ты стоишь в центре скриптория. Трое подозреваемых ждут. У тебя есть время до утра — можно успеть проверить все три версии, но каждая ошибка может стоить свободы.
-
-К кому пойдёшь? (Собери все 3 улики, чтобы открыть истинный финал.)`,
+      textDynamic: () => {
+        const lines = ['Ты стоишь в центре скриптория. Трое подозреваемых ждут. У тебя есть время до утра.'];
+        const done = [];
+        if (state.branchesDone.khartsmen) done.push('Хартсмен опрошен');
+        if (state.branchesDone.grigory) done.push('Тайник Григория проверен');
+        if (state.branchesDone.soranzo) done.push('След Соранцо прослежен');
+        if (done.length) lines.push('\nПроверено: ' + done.join(' · '));
+        lines.push('\nК кому пойдёшь? (Собери три ключевые улики, чтобы открыть истинный финал.)');
+        return lines.join('\n');
+      },
       dynamicChoices: () => {
         const choices = [];
         if (!state.branchesDone.khartsmen) choices.push({ text: 'Пойти к переписчику Иоанну Хартсмену', next: 'a1_khartsmen' });
         if (!state.branchesDone.grigory) choices.push({ text: 'Пойти к монаху Григорию', next: 'b1_grigory' });
         if (!state.branchesDone.soranzo) choices.push({ text: 'Пойти к венецианцу Марко Соранцо', next: 'c1_soranzo' });
-        choices.push({ text: 'Сопоставить всё, что уже известно', next: 'd1_review' });
+        choices.push({ text: 'Сопоставить всё, что уже известно', next: 'd1_review', gold: state.clues.length >= 3 });
         choices.push({ text: '← На полку хроник', next: 'shelf', subtle: true });
         return choices;
       }
@@ -455,13 +1158,14 @@
     a2_trust_khartsmen: {
       title: 'Подземелье Анемас',
       emotion: 'scared',
+      sfxOnEnter: 'trap',
       text: `Хартсмен ведёт тебя вниз по узкой лестнице. В конце коридора — тупик с тяжёлой дверью.
 
 «Здесь был тайник», — шепчет он. Но когда ты делаешь шаг вперёд, дверь за спиной с грохотом захлопывается. Замок щёлкает снаружи.
 
 Ты остаёшься в темноте. Кодекс тем временем переправляют через Босфор.`,
       choices: [
-        { text: 'Ложный финал «В подземелье» · Попробовать иначе', next: 's2_hub' }
+        { text: 'Ложный финал «В подземелье» · Вернуться к другим версиям', next: 's2_hub' }
       ]
     },
 
@@ -474,7 +1178,7 @@
 
 Ты забираешь печать. На ней — фрагмент императорского вензеля.`,
       choices: [
-        { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: 'Печать с вензелем', markBranch: 'khartsmen' }
+        { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: CLUES.SEAL, markBranch: 'khartsmen', sfx: 'clue' }
       ]
     },
 
@@ -501,7 +1205,7 @@
 
 Григорий исчезает в темноте коридора. Ты слышишь, как настоящий кодекс уже уносят.`,
       choices: [
-        { text: 'Ложный финал «Подделка» · Попробовать иначе', next: 's2_hub' }
+        { text: 'Ложный финал «Подделка» · Вернуться к другим версиям', next: 's2_hub' }
       ]
     },
 
@@ -513,7 +1217,7 @@
 Что именно выдаёт подделку?`,
       choices: [
         { text: 'Буква «фита» написана слишком ровно — это не XIV век', next: 'b3_wrong_analysis' },
-        { text: 'Пергамент слишком белый, а чернила слишком свежие', next: 'b3_right_analysis', addClue: 'Подделка: слишком новый пергамент', markBranch: 'grigory' },
+        { text: 'Пергамент слишком белый, а чернила слишком свежие', next: 'b3_right_analysis', addClue: CLUES.FAKE, markBranch: 'grigory', sfx: 'clue' },
         { text: 'Переплёт слишком тяжёлый для такого объёма', next: 'b3_wrong_analysis' }
       ]
     },
@@ -561,7 +1265,7 @@
 
 Ты раскрыл часть сети, но настоящий вор ушёл. Кодекс не найден.`,
       choices: [
-        { text: 'Ложный финал «Сеть» · Попробовать иначе', next: 's2_hub' }
+        { text: 'Ложный финал «Сеть» · Вернуться к другим версиям', next: 's2_hub' }
       ]
     },
 
@@ -572,7 +1276,7 @@
 
 Широкий шов, двойная кожа. Точно такой же след остался на пюпитре. Но человек уже растворился в ночи.`,
       choices: [
-        { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: 'След тяжёлой перчатки', markBranch: 'soranzo' }
+        { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: CLUES.GLOVE, markBranch: 'soranzo', sfx: 'clue' }
       ]
     },
 
@@ -581,11 +1285,15 @@
       emotion: 'suspicious',
       textDynamic: () => {
         if (state.clues.length === 0) return 'Ты пока ничего не нашёл. В скриптории слишком тихо, и время уходит.';
-        return `Ты раскладываешь на столе всё, что удалось собрать:\n\n• ${state.clues.join('\n• ')}\n\nЧто ты предпримешь?`;
+        const keyCount = [CLUES.SEAL, CLUES.FAKE, CLUES.GLOVE].filter(c => state.clues.includes(c)).length;
+        return `Ты раскладываешь на столе всё, что удалось собрать:\n\n• ${state.clues.join('\n• ')}\n\nКлючевых улик: ${keyCount} из 3.`;
       },
       dynamicChoices: () => {
+        const hasAll = [CLUES.SEAL, CLUES.FAKE, CLUES.GLOVE].every(c => state.clues.includes(c));
         const choices = [];
-        if (state.clues.length >= 3) choices.push({ text: 'Сопоставить все три улики и назвать истинного вора', next: 'e_true', gold: true });
+        if (hasAll) {
+          choices.push({ text: 'Сопоставить все три улики и назвать истинного вора', next: 'e_true', gold: true, sfx: 'bell' });
+        }
         choices.push({ text: 'Обвинить Хартсмена', next: 'e_false_khartsmen' });
         choices.push({ text: 'Обвинить Григория', next: 'e_false_grigory' });
         choices.push({ text: 'Обвинить Соранцо', next: 'e_false_soranzo' });
@@ -597,14 +1305,30 @@
     e_true: {
       title: 'Истинный финал · Император',
       emotion: 'scared',
+      sfxOnEnter: 'bell',
       text: `Печать с вензелем. Подделка, созданная для отвода глаз. След тяжёлой перчатки.
 
 Ты идёшь во дворец. Константин XI встречает тебя в полутьме. Он не отрицает: кодекс взял он сам, чтобы читать защитникам пророчество о Золотых воротах и поднять их дух.
 
-Но в ночь штурма кодекс исчез — утонул в пожаре или унесён толпой. Пророчество сбылось, но не так, как все ждали. Город падает. Ты остаёшься среди пепла с одной лишь истиной.`,
+«Я думал, слово удержит стены крепче пороха», — тихо говорит император. Но план сорвался: в последнюю ночь рукопись исчезла в суматохе.`,
       choices: [
-        { text: 'Поделиться историей', next: '__share', gold: true },
-        { text: 'На полку хроник', next: 'shelf', subtle: true }
+        { text: 'Узнать, чем закончилась ночь 29 мая', next: 'e_epilogue', gold: true }
+      ]
+    },
+
+    e_epilogue: {
+      title: 'Эпилог · 29 мая 1453',
+      emotion: 'calm',
+      sfxOnEnter: 'bell',
+      text: `На рассвете город пал. Ты слышал, как рушатся стены и как толпа уносит последние святыни.
+
+«Кодекс Анемас» так и не нашли — одни говорят, он сгорел в пожаре у Золотых ворот, другие — что его утопили в Босфоре, чтобы он не достался никому.
+
+Ты выжил. В твоей памяти осталась только истина: пророчество сбылось, но не так, как ждали. А книги, как и города, исчезают тихо.`,
+      choices: [
+        { text: 'Поделиться историей', action: 'share', gold: true },
+        { text: 'Пройти главу заново', action: 'reset_book', subtle: true },
+        { text: '← На полку хроник', next: 'shelf', subtle: true }
       ]
     },
 
@@ -630,37 +1354,59 @@
     }
   };
 
+  // ===== DOM =====
+  const sceneStage = document.getElementById('scene-stage');
   const titleEl = document.getElementById('scene-title');
   const textEl = document.getElementById('scene-text');
   const clueBarEl = document.getElementById('clue-bar');
   const choicesEl = document.getElementById('choices-container');
   const layers = document.querySelectorAll('.portrait-layer');
+  const btnShelf = document.getElementById('btn-shelf');
+  const btnBack = document.getElementById('btn-back');
 
   function setEmotion(emotion) {
     state.emotion = emotion;
     layers.forEach(img => img.classList.toggle('active', img.dataset.emotion === emotion));
   }
 
-  function renderScene(sceneId, isShelf = false) {
+  function renderScene(sceneId, opts = {}) {
     const scene = scenes[sceneId];
     if (!scene) return;
 
-    if (!isShelf) {
-      state.scene = sceneId;
-      if (sceneId !== 's0_prologue') state.savedScene = sceneId;
+    const isShelfView = Boolean(scene.shelf);
+
+    if (isShelfView) {
+      sceneStage.classList.remove('game-mode');
+      sceneStage.classList.add('shelf-mode');
+      AudioEngine.setMode('shelf');
+    } else {
+      sceneStage.classList.remove('shelf-mode');
+      sceneStage.classList.add('game-mode');
+      setEmotion(scene.emotion || 'calm');
+      AudioEngine.setMode('story');
     }
 
-    setEmotion(scene.emotion || 'calm');
+    btnShelf.style.display = isShelfView ? 'none' : 'inline-block';
+    btnBack.style.display = (!isShelfView && state.history.length > 0) ? 'inline-block' : 'none';
+
     titleEl.textContent = scene.title || '';
+
+    if (!isShelfView) {
+      state.view = 'game';
+      state.scene = sceneId;
+      if (sceneId !== 's0_prologue') state.hasStarted = true;
+    } else {
+      state.view = 'shelf';
+    }
 
     const bodyText = scene.textDynamic ? scene.textDynamic() : scene.text;
     textEl.classList.remove('visible');
     setTimeout(() => {
       textEl.textContent = bodyText;
       textEl.classList.add('visible');
-    }, 40);
+    }, 30);
 
-    if (!isShelf && state.clues.length) {
+    if (!isShelfView && state.clues.length) {
       clueBarEl.classList.add('show');
       clueBarEl.textContent = 'Улики: ' + state.clues.join(' · ');
     } else {
@@ -677,78 +1423,113 @@
       choicesEl.appendChild(btn);
     });
 
-    if (!isShelf) saveCloud();
-  }
-
-  function openShelf() {
-    state.view = 'shelf';
-    const local = loadLocal('anemas');
-    if (local) applyProgress(local);
-    renderScene('shelf', true);
-
-    // Фоновая синхронизация с облаком, не блокирует экран
-    fetchCloud('anemas').then(cloudData => {
-      if (cloudData) {
-        applyProgress(cloudData);
-        setSyncStatus('Прогресс загружен из облака');
-        if (state.view === 'shelf') renderScene('shelf', true);
-      }
-    });
-  }
-
-  async function openBookAnemas() {
-    const local = loadLocal('anemas');
-    if (local) {
-      applyProgress(local);
-    } else {
-      const cloudData = await fetchCloud('anemas');
-      if (cloudData) {
-        applyProgress(cloudData);
-        setSyncStatus('Прогресс загружен из облака');
-      } else {
-        state.scene = 's0_prologue';
-        state.clues = [];
-        state.branchesDone = { ...DEFAULT_BRANCHES };
-      }
+    if (scene.sfxOnEnter && !opts.silent) {
+      AudioEngine.playSfx(scene.sfxOnEnter);
     }
-    state.view = 'game';
-    renderScene(state.scene);
   }
 
-  function handleChoice(choice) {
-    haptic();
+  async function handleChoice(choice) {
+    AudioEngine.unlock();
+    haptic('light');
+    AudioEngine.playSfx(choice.sfx || 'click');
 
-    if (choice.next === '__open_anemas') {
-      openBookAnemas();
+    if (choice.action === 'open_book') {
+      AudioEngine.playSfx('intro');
+      const savedScene = scenes[state.scene] && !scenes[state.scene].shelf ? state.scene : 's0_prologue';
+      renderScene(savedScene, { silent: true });
+      await saveCloud();
       return;
     }
-    if (choice.next === '__soon') {
-      state.view = 'shelf';
-      renderScene('soon_book', true);
+
+    if (choice.action === 'reset_book') {
+      state.scene = 's0_prologue';
+      state.clues = [];
+      state.branchesDone = { ...DEFAULT_BRANCHES };
+      state.history = [];
+      state.hasStarted = false;
+      state.updatedAt = Date.now();
+      AudioEngine.playSfx('intro');
+      renderScene('s0_prologue', { silent: true });
+      await saveCloud();
       return;
     }
-    if (choice.next === '__share') {
+
+    if (choice.action === 'share') {
       const url = encodeURIComponent('https://t.me/scriptorium_chronicles_bot/scriptorium');
       const text = encodeURIComponent('Раскрыл «Кодекс Анемас» в Скриптории — попробуй и ты.');
       tg?.openTelegramLink?.(`https://t.me/share/url?url=${url}&text=${text}`);
       return;
     }
 
-    if (choice.addClue && !state.clues.includes(choice.addClue)) state.clues.push(choice.addClue);
-    if (choice.markBranch) state.branchesDone[choice.markBranch] = true;
-
     if (choice.next === 'shelf') {
-      openShelf();
+      renderScene('shelf');
       return;
     }
+
     if (choice.next) {
-      state.view = 'game';
+      if (!scenes[choice.next]?.shelf && state.scene && !scenes[state.scene]?.shelf) {
+        state.history.push(state.scene);
+        if (state.history.length > 20) state.history.shift();
+      }
+      if (choice.addClue && !state.clues.includes(choice.addClue)) {
+        state.clues.push(choice.addClue);
+      }
+      if (choice.markBranch) {
+        state.branchesDone[choice.markBranch] = true;
+      }
+      state.updatedAt = Date.now();
       renderScene(choice.next);
+      await saveCloud();
     }
   }
 
-  // Запуск: сразу рисуем полку
-  openShelf();
+  btnShelf.onclick = () => {
+    AudioEngine.unlock();
+    AudioEngine.playSfx('click');
+    haptic();
+    renderScene('shelf');
+  };
+
+  btnBack.onclick = () => {
+    AudioEngine.unlock();
+    AudioEngine.playSfx('click');
+    haptic();
+    if (state.history.length > 0) {
+      const prev = state.history.pop();
+      state.updatedAt = Date.now();
+      renderScene(prev, { silent: true });
+      saveCloud();
+    } else {
+      renderScene('shelf');
+    }
+  };
+
+  // ===== Запуск =====
+  async function boot() {
+    const local = loadLocal();
+    if (local) applyData(local);
+
+    if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
+      renderScene(state.scene, { silent: true });
+    } else {
+      renderScene('shelf');
+    }
+
+    try {
+      const cloud = await loadCloud();
+      if (cloud && (cloud.updatedAt || 0) >= (state.updatedAt || 0)) {
+        applyData(cloud);
+        if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
+          renderScene(state.scene, { silent: true });
+        } else {
+          renderScene('shelf');
+        }
+        saveLocal();
+      }
+    } catch (e) {}
+  }
+
+  boot();
 </script>
 </body>
 </html>
