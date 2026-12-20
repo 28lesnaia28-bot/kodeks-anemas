@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Скрипторий</title>
+  <title>Скрипторий · Хроники</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -34,8 +34,155 @@
       max-width: 680px;
       margin: 0 auto;
       background: var(--bg);
+      position: relative;
     }
 
+    /* ===== ЭКРАН ВХОДА / ЗАГРУЗКИ («Врата Скриптория») ===== */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      max-width: 680px;
+      margin: 0 auto;
+      background:
+        radial-gradient(circle at 50% 28%, rgba(255, 185, 75, 0.22), transparent 45%),
+        radial-gradient(circle at 50% 60%, #1e130a 0%, #0a0603 75%, #050301 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 20px;
+      text-align: center;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+    #splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-lamp {
+      position: relative;
+      width: 56px;
+      height: 76px;
+      margin-bottom: 16px;
+    }
+    .splash-lamp .glow {
+      position: absolute;
+      left: 50%;
+      top: 36%;
+      width: 120px;
+      height: 120px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(255, 204, 102, 0.55), transparent 68%);
+      animation: splashPulse 2.8s infinite ease-in-out;
+      pointer-events: none;
+    }
+    @keyframes splashPulse {
+      0%, 100% { opacity: 0.65; transform: translate(-50%, -50%) scale(0.95); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+    }
+    .splash-lamp .wax {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 22px;
+      height: 44px;
+      transform: translateX(-50%);
+      border-radius: 4px;
+      background: linear-gradient(90deg, #fff4d4, #d8c295, #9f875c);
+      box-shadow: 0 0 12px rgba(0,0,0,0.6);
+    }
+    .splash-lamp .flame {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      width: 16px;
+      height: 26px;
+      transform: translateX(-50%);
+      border-radius: 50% 50% 45% 45%;
+      background: radial-gradient(ellipse at 50% 70%, #fffbe2 0%, #ffd260 45%, #ff8f1f 80%, transparent 100%);
+      animation: splashFlame 2.1s infinite ease-in-out;
+    }
+    @keyframes splashFlame {
+      0%, 100% { transform: translateX(-50%) scale(1, 1); }
+      35% { transform: translateX(-50%) scale(1.06, 1.12); }
+      70% { transform: translateX(-50%) scale(0.95, 0.93); }
+    }
+
+    .splash-kicker {
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+      opacity: 0.9;
+    }
+    .splash-title {
+      font-size: 28px;
+      font-weight: normal;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f5e7c9;
+      margin-bottom: 10px;
+    }
+    .splash-sub {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 340px;
+      margin-bottom: 18px;
+    }
+
+    .splash-shelf-preview {
+      width: 100%;
+      max-width: 360px;
+      border: 1px solid rgba(217, 173, 95, 0.28);
+      background: rgba(18, 12, 7, 0.72);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 22px;
+      text-align: left;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #dfd0b2;
+    }
+    .splash-shelf-preview b {
+      color: var(--gold);
+      font-weight: normal;
+    }
+    .splash-shelf-preview div + div {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(217, 173, 95, 0.16);
+    }
+
+    #splash-enter {
+      background: rgba(217, 173, 95, 0.2);
+      border: 1px solid var(--gold);
+      color: #f5e7c9;
+      font-family: inherit;
+      font-size: 15.5px;
+      padding: 14px 28px;
+      border-radius: 14px;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+    #splash-enter:active {
+      transform: scale(0.97);
+      background: rgba(217, 173, 95, 0.34);
+    }
+    .splash-status {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      opacity: 0.75;
+      min-height: 16px;
+    }
+
+    /* ===== Основной экран ===== */
     #scene-stage {
       position: relative;
       width: 100%;
@@ -47,7 +194,6 @@
       border-bottom: 1px solid rgba(217, 173, 95, 0.24);
     }
 
-    /* ===== Портреты в книге ===== */
     #portrait-stage {
       position: absolute;
       inset: 0;
@@ -109,7 +255,6 @@
       display: block;
     }
 
-    /* Анимация пламени строго от основания фитиля (без перезаписи SVG translate) */
     .flame-anim {
       transform-box: fill-box;
       transform-origin: 50% 100%;
@@ -268,7 +413,6 @@
       background: transparent;
     }
 
-    /* Модалка архива улик */
     #modal {
       position: fixed;
       inset: 0;
@@ -324,6 +468,27 @@
 </head>
 <body>
 
+<!-- ЭКРАН ВХОДА / ПРЕЛОАДЕР -->
+<div id="splash">
+  <div class="splash-lamp">
+    <div class="glow"></div>
+    <div class="flame"></div>
+    <div class="wax"></div>
+  </div>
+  <div class="splash-kicker">Библиотека интерактивных хроник</div>
+  <div class="splash-title">Скрипторий</div>
+  <div class="splash-sub">Каждый манускрипт — отдельная эпоха, тайна и расследование, где твой выбор меняет исход истории.</div>
+
+  <div class="splash-shelf-preview">
+    <div><b>I. Кодекс Анемас</b> — Константинополь, 1453 · <i>доступна</i></div>
+    <div><b>II. Печать Палеолога</b> — тайны императорского двора · <i>в переписывании</i></div>
+    <div><b>III. Тень Влахерны</b> — новая хроника · <i>скоро на полке</i></div>
+  </div>
+
+  <button id="splash-enter">🕯 Коснуться, чтобы войти</button>
+  <div class="splash-status" id="splash-status">Загрузка архива…</div>
+</div>
+
 <div id="app">
   <div id="scene-stage" class="shelf-mode">
 
@@ -337,7 +502,7 @@
            src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
     </div>
 
-    <!-- Главная полка хроник: исправленная византийская сцена -->
+    <!-- Главная полка хроник -->
     <div id="shelf-stage">
       <div id="shelf-wrap">
         <svg id="shelf-svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
@@ -432,68 +597,49 @@
             </filter>
           </defs>
 
-          <!-- Фон комнаты -->
           <rect width="800" height="600" fill="url(#bgWall)"/>
 
-          <!-- Каменные стены и арки -->
           <g opacity="0.9">
             <path d="M30 460 L30 140 Q105 65 180 140 L180 460 Z" fill="#110a05" stroke="#3a2614" stroke-width="5"/>
             <path d="M48 460 L48 154 Q105 96 162 154 L162 460" fill="none" stroke="#24160b" stroke-width="3"/>
 
-            <!-- Правая арка с подземным ходом -->
             <path d="M465 460 L465 105 Q605 20 745 105 L745 460 Z" fill="#090502" stroke="#422b16" stroke-width="6"/>
             <path d="M482 460 L482 118 Q605 45 728 118 L728 460" fill="none" stroke="#28180a" stroke-width="3.5"/>
-            <!-- Каменная кладка -->
             <path d="M482 175 L728 175 M482 240 L728 240 M482 305 L728 305 M482 370 L728 370" stroke="#1c1008" stroke-width="1.8" opacity="0.6"/>
             <rect x="632" y="92" width="26" height="368" fill="#1e1209" stroke="#3c2815" stroke-width="2"/>
             <rect x="468" y="92" width="24" height="368" fill="#1e1209" stroke="#3c2815" stroke-width="2"/>
           </g>
 
-          <!-- Приоткрытая тяжёлая дверь в арке и свет из подземелья -->
+          <!-- Приоткрытая дверь и свет из подземелья -->
           <g transform="translate(515, 130)">
             <rect x="16" y="16" width="140" height="320" fill="#040201"/>
-            <!-- Щель света -->
             <polygon points="140,22 156,30 156,332 140,326" fill="url(#doorGap)"/>
-            <!-- Тяжёлая деревянная дверь -->
             <polygon points="18,22 138,36 138,326 18,336" fill="#2b1c0f" stroke="#52391f" stroke-width="3"/>
             <line x1="18" y1="100" x2="138" y2="108" stroke="#4a3928" stroke-width="4"/>
             <line x1="18" y1="225" x2="138" y2="229" stroke="#4a3928" stroke-width="4"/>
             <circle cx="116" cy="168" r="8" fill="none" stroke="url(#gold)" stroke-width="2.5"/>
-            <!-- Луч из проёма -->
             <polygon points="140,55 235,155 235,325 140,300" fill="url(#beam)" opacity="0.55"/>
           </g>
 
-          <!-- Тёмная фигура хранителя в капюшоне у двери (справа) -->
+          <!-- Тёмная фигура хранителя в капюшоне у двери -->
           <g transform="translate(530, 135)">
-            <!-- Мягкий контражур -->
             <ellipse cx="85" cy="150" rx="82" ry="130" fill="#442810" opacity="0.62" filter="url(#blurBig)"/>
-            <!-- Силуэт в рясе -->
-            <path d="M85 16
-                     C62 20, 50 46, 48 80
-                     C46 114, 32 148, 18 205
-                     L34 270 L142 270 L156 205
-                     C142 148, 128 114, 126 80
-                     C124 46, 108 20, 85 16 Z"
+            <path d="M85 16 C62 20, 50 46, 48 80 C46 114, 32 148, 18 205 L34 270 L142 270 L156 205 C142 148, 128 114, 126 80 C124 46, 108 20, 85 16 Z"
                   fill="url(#monkRobe)" stroke="#996d3c" stroke-width="2.2"/>
-            <!-- Капюшон и тень лица -->
             <path d="M85 26 C69 32, 59 56, 57 92 C70 78, 100 78, 113 92 C111 56, 101 32, 85 26 Z" fill="#050301"/>
-            <!-- Глаза -->
             <circle cx="75" cy="72" r="2.4" fill="#f6ca70" opacity="0.9"/>
             <circle cx="95" cy="72" r="2.4" fill="#f6ca70" opacity="0.9"/>
-            <!-- Складки рясы -->
             <path d="M46 158 Q64 212 50 270 M85 128 L85 270 M124 158 Q106 212 120 270"
                   stroke="#55391d" stroke-width="2.4" fill="none" opacity="0.8"/>
-            <!-- Рука, придерживающая дверь -->
             <path d="M126 144 Q148 146 160 156" stroke="#7c592e" stroke-width="7" stroke-linecap="round" fill="none"/>
 
-            <!-- Свеча в руке монаха (стоит ровно) -->
+            <!-- Свеча в руке монаха -->
             <g transform="translate(24, 188)">
               <rect x="4" y="58" width="24" height="6" rx="2" fill="url(#gold)"/>
               <rect x="11" y="36" width="10" height="22" fill="#735327"/>
               <rect x="2" y="32" width="28" height="6" rx="2" fill="url(#gold)"/>
               <rect x="8" y="8" width="16" height="24" rx="2" fill="url(#wax)" stroke="#5c4524" stroke-width="1"/>
               <line x1="16" y1="8" x2="16" y2="3" stroke="#2b1a0a" stroke-width="2"/>
-              <!-- Огонь строго над фитилём -->
               <g transform="translate(16, 3)">
                 <g class="flame-anim slow">
                   <path d="M0 0 C-8 -12, -5 -24, 0 -34 C5 -24, 8 -12, 0 0 Z" fill="#ffa938"/>
@@ -504,7 +650,6 @@
             </g>
           </g>
 
-          <!-- Свитки в верхней нише (не перекрывают голову монаха) -->
           <g transform="translate(595, 128)">
             <rect x="0" y="0" width="26" height="64" rx="7" fill="#7c5d36" stroke="#2b1c0b" stroke-width="2.5"/>
             <ellipse cx="13" cy="6" rx="13" ry="5" fill="#a4804c"/>
@@ -512,21 +657,18 @@
             <ellipse cx="44" cy="18" rx="12" ry="4.5" fill="#91703f"/>
           </g>
 
-          <!-- Лучи света от свечей -->
           <g style="mix-blend-mode: screen;" opacity="0.72">
             <polygon points="185,200 380,520 560,560 240,560" fill="url(#beam)"/>
             <polygon points="185,200 255,560 70,560" fill="url(#beam)" opacity="0.65"/>
             <polygon points="185,200 560,220 690,400 320,370" fill="url(#beam)" opacity="0.42"/>
           </g>
 
-          <!-- Большой тёплый ореол слева -->
           <circle class="halo-pulse" cx="185" cy="205" r="195" fill="url(#lampGlow)" style="mix-blend-mode: screen;"/>
 
-          <!-- Массивный дубовый стол -->
+          <!-- Массивный стол -->
           <rect x="0" y="458" width="800" height="142" fill="url(#desk)"/>
           <rect x="0" y="452" width="800" height="12" fill="#5e3f22"/>
           <rect x="0" y="464" width="800" height="3" fill="#1f1308"/>
-          <!-- Резной крест на передней стенке стола -->
           <g transform="translate(380, 532)" stroke="#755229" stroke-width="3.2" fill="none" opacity="0.82">
             <circle cx="0" cy="0" r="26"/>
             <line x1="0" y1="-18" x2="0" y2="18"/>
@@ -534,26 +676,21 @@
             <line x1="-10" y1="5" x2="10" y2="5"/>
           </g>
 
-          <!-- ===== СВЕЧА 1 (высокая, бронзовый подсвечник, стоит на столе) ===== -->
+          <!-- СВЕЧА 1 (высокая, бронзовый подсвечник) -->
           <g transform="translate(130, 190)">
-            <!-- Основание на столе (y=270 -> global 460) -->
             <path d="M6 270 L98 270 L86 252 L18 252 Z" fill="url(#gold)" stroke="#2b1a0a" stroke-width="2"/>
             <rect x="24" y="232" width="56" height="20" rx="4" fill="#6b4c23" stroke="#2b1a0a" stroke-width="2"/>
             <rect x="42" y="122" width="20" height="110" fill="#735227" stroke="#2b1a0a" stroke-width="2"/>
             <ellipse cx="52" cy="180" rx="15" ry="7" fill="url(#gold)" stroke="#2b1a0a" stroke-width="1.5"/>
             <rect x="24" y="110" width="56" height="14" rx="6" fill="url(#gold)" stroke="#2b1a0a" stroke-width="2"/>
-            <!-- Широкая чаша -->
             <path d="M16 102 Q52 122 88 102 L80 112 Q52 128 24 112 Z" fill="#3d2813"/>
             <ellipse cx="52" cy="100" rx="36" ry="8" fill="url(#gold)" stroke="#2b1a0a" stroke-width="2"/>
             <ellipse cx="52" cy="98" rx="26" ry="4" fill="#2e1c0a"/>
-            <!-- Толстая свеча с потёками воска -->
             <rect x="35" y="20" width="34" height="80" rx="4" fill="url(#wax)" stroke="#5a4221" stroke-width="1.8"/>
             <path d="M35 36 Q43 46 39 58 Q47 66 42 80 L35 80 Z" fill="#fff8e4" opacity="0.85"/>
             <path d="M69 30 Q62 44 66 60 Q59 70 64 82 L69 82 Z" fill="#bda578" opacity="0.8"/>
             <ellipse cx="52" cy="20" rx="17" ry="5" fill="#f5e6c4" stroke="#5a4221" stroke-width="1.5"/>
-            <!-- Фитиль -->
             <line x1="52" y1="20" x2="52" y2="10" stroke="#241408" stroke-width="3"/>
-            <!-- Огонь строго на фитиле -->
             <g transform="translate(52, 10)">
               <g class="flame-anim">
                 <path d="M0 0 C-17 -26, -11 -56, 0 -76 C11 -56, 17 -26, 0 0 Z" fill="#ff9c2a"/>
@@ -569,21 +706,18 @@
             </path>
           </g>
 
-          <!-- ===== СВЕЧА 2 (средняя, латунный подсвечник, стоит на столе) ===== -->
+          <!-- СВЕЧА 2 (средняя) -->
           <g transform="translate(212, 270)">
-            <!-- Основание на столе (y=190 -> global 460) -->
             <path d="M4 190 L68 190 L58 176 L14 176 Z" fill="url(#gold)" stroke="#2b1a0a" stroke-width="1.8"/>
             <rect x="24" y="146" width="24" height="30" fill="#684a22" stroke="#2b1a0a" stroke-width="1.5"/>
             <rect x="14" y="136" width="44" height="10" rx="4" fill="url(#gold)" stroke="#2b1a0a" stroke-width="1.8"/>
             <path d="M6 128 Q36 144 66 128 L60 136 Q36 148 12 136 Z" fill="#3d2813"/>
             <ellipse cx="36" cy="128" rx="28" ry="6.5" fill="url(#gold)" stroke="#2b1a0a" stroke-width="1.8"/>
             <ellipse cx="36" cy="126" rx="20" ry="3.5" fill="#2e1c0a"/>
-            <!-- Свеча -->
             <rect x="23" y="60" width="26" height="66" rx="3" fill="url(#wax)" stroke="#5a4221" stroke-width="1.5"/>
             <path d="M23 74 Q30 82 27 92 Q33 100 29 112 L23 112 Z" fill="#fff8e4" opacity="0.85"/>
             <ellipse cx="36" cy="60" rx="13" ry="4" fill="#f5e6c4" stroke="#5a4221" stroke-width="1.2"/>
             <line x1="36" y1="60" x2="36" y2="52" stroke="#241408" stroke-width="2.4"/>
-            <!-- Огонь на фитиле -->
             <g transform="translate(36, 52)">
               <g class="flame-anim slow">
                 <path d="M0 0 C-12 -19, -8 -40, 0 -54 C8 -40, 12 -19, 0 0 Z" fill="#ffa533"/>
@@ -592,8 +726,7 @@
             </g>
           </g>
 
-          <!-- ===== СТОПКА ИЗ 3 ТЯЖЁЛЫХ КОДЕКСОВ НА СТОЛЕ ===== -->
-          <!-- Нижний синий -->
+          <!-- СТОПКА ИЗ 3 КОДЕКСОВ -->
           <g transform="translate(195, 410)">
             <polygon points="0,30 26,6 214,6 188,30" fill="#3d2b19" stroke="#140c05" stroke-width="3"/>
             <rect x="0" y="30" width="188" height="38" rx="3" fill="url(#bookBlue)" stroke="#120a04" stroke-width="3"/>
@@ -602,7 +735,6 @@
             <rect x="24" y="34" width="12" height="30" rx="2" fill="url(#gold)" stroke="#2b1b0a" stroke-width="1.5"/>
             <rect x="94" y="34" width="13" height="30" rx="2" fill="url(#gold)" stroke="#2b1b0a" stroke-width="1.5"/>
           </g>
-          <!-- Средний красный -->
           <g transform="translate(212, 370)">
             <polygon points="0,27 24,4 192,4 168,27" fill="#522e1c" stroke="#140c05" stroke-width="3"/>
             <rect x="0" y="27" width="168" height="36" rx="3" fill="url(#bookRed)" stroke="#120a04" stroke-width="3"/>
@@ -612,7 +744,6 @@
             <rect x="84" y="31" width="12" height="28" rx="2" fill="url(#gold)" stroke="#2b1b0a" stroke-width="1.5"/>
             <circle cx="56" cy="45" r="9" fill="none" stroke="url(#gold)" stroke-width="2.4"/>
           </g>
-          <!-- Верхний охристый с печатью -->
           <g transform="translate(232, 334)">
             <polygon points="0,24 22,2 176,2 154,24" fill="#4f3c22" stroke="#140c05" stroke-width="3"/>
             <rect x="0" y="24" width="154" height="33" rx="3" fill="url(#bookOchre)" stroke="#120a04" stroke-width="3"/>
@@ -623,20 +754,13 @@
             <circle cx="96" cy="40" r="3.6" fill="none" stroke="#fae09e" stroke-width="1.2"/>
           </g>
 
-          <!-- ===== РАСКРЫТЫЙ КОДЕКС НА ДЕРЕВЯННОМ ПЮПИТРЕ НА СТОЛЕ (между книгами и монахом) ===== -->
+          <!-- РАСКРЫТЫЙ КОДЕКС НА ПЮПИТРЕ -->
           <g transform="translate(392, 372)">
-            <!-- Основание пюпитра на столе (y=88 -> global 460) -->
             <polygon points="12,88 162,88 150,102 24,102" fill="#2f1d0e" stroke="#140b04" stroke-width="2.2"/>
             <rect x="48" y="72" width="72" height="16" fill="#24150a" stroke="#140b04" stroke-width="1.8"/>
-            <!-- Наклонная доска -->
             <polygon points="8,20 84,6 168,10 160,58 88,74 18,58" fill="#3d2613" stroke="#170d05" stroke-width="2.5"/>
-
-            <!-- Левая страница -->
             <polygon points="22,42 14,22 86,12 96,34" fill="url(#pageL)" stroke="#29190a" stroke-width="2"/>
-            <!-- Правая страница -->
             <polygon points="96,34 86,12 158,16 164,38" fill="url(#pageR)" stroke="#29190a" stroke-width="2"/>
-
-            <!-- Миниатюра -->
             <g transform="translate(28, 19)">
               <polygon points="0,11 44,3 54,18 8,26" fill="#1d3657" stroke="url(#gold)" stroke-width="1.8"/>
               <circle cx="27" cy="12" r="5.5" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
@@ -644,8 +768,6 @@
               <circle cx="8" cy="9" r="1.1" fill="#fae09e"/>
               <circle cx="44" cy="12" r="1.1" fill="#fae09e"/>
             </g>
-
-            <!-- Рукописные строки -->
             <g stroke="#6d502b" stroke-width="1.5" opacity="0.72">
               <line x1="104" y1="20" x2="152" y2="23"/>
               <line x1="103" y1="24" x2="150" y2="27"/>
@@ -653,15 +775,11 @@
               <line x1="101" y1="32" x2="140" y2="35"/>
             </g>
             <rect x="103" y="17" width="7" height="7" fill="#9c251e" stroke="url(#gold)" stroke-width="1"/>
-            <!-- Корешок -->
             <polygon points="86,12 96,34 88,43 76,22" fill="#482814" stroke="#1a0f06" stroke-width="2"/>
-
-            <!-- Алая закладка с печатью -->
             <path d="M88 39 Q95 62 86 84" fill="none" stroke="#9c2424" stroke-width="4.5" stroke-linecap="round"/>
             <circle cx="86" cy="85" r="8" fill="#821c1c" stroke="url(#gold)" stroke-width="2"/>
           </g>
 
-          <!-- Чернильница с пером (справа на столе) -->
           <g transform="translate(628, 412)">
             <ellipse cx="26" cy="48" rx="22" ry="6.5" fill="#1c1108"/>
             <path d="M8 28 Q26 21 44 28 L40 48 Q26 53 12 48 Z" fill="#30251c" stroke="#664d2c" stroke-width="2"/>
@@ -671,7 +789,6 @@
             <path d="M26 28 Q45 6 62 -16" fill="none" stroke="#9e7f4b" stroke-width="1.3"/>
           </g>
 
-          <!-- Лист пергамента на столе -->
           <g transform="translate(300, 526)">
             <polygon points="0,18 44,6 118,11 84,30" fill="#dcc699" stroke="#5b4422" stroke-width="1.6" opacity="0.86"/>
             <g stroke="#6e532e" stroke-width="1.4" opacity="0.58">
@@ -681,16 +798,13 @@
             </g>
           </g>
 
-          <!-- Заметная паутина в верхних углах -->
           <g stroke="#e8d7b8" stroke-width="1.4" opacity="0.46" fill="none">
-            <!-- Правая -->
             <path d="M800 0 Q730 35 690 98"/>
             <path d="M800 28 Q742 56 706 112"/>
             <path d="M800 58 Q750 78 722 124"/>
             <path d="M746 44 Q768 84 696 102"/>
             <path d="M768 22 Q732 54 700 106"/>
             <path d="M780 12 Q750 42 710 108"/>
-            <!-- Левая -->
             <path d="M0 0 Q58 30 98 86"/>
             <path d="M0 28 Q50 50 86 98"/>
             <path d="M0 58 Q40 72 76 106"/>
@@ -698,7 +812,6 @@
             <path d="M28 14 Q60 44 90 94"/>
           </g>
 
-          <!-- Зерно -->
           <rect width="800" height="600" fill="transparent" filter="url(#grain)" opacity="0.42" pointer-events="none"/>
         </svg>
       </div>
@@ -750,15 +863,13 @@
     }
   })();
 
-  // ===== Надёжная загрузка портретов (raw GitHub + локальные варианты) =====
+  // ===== Надёжная загрузка портретов =====
   function setupImageFallback(img, candidates) {
     if (!img || !candidates || !candidates.length) return;
     let idx = 0;
     img.addEventListener('error', function () {
       idx++;
-      if (idx < candidates.length) {
-        img.src = candidates[idx];
-      }
+      if (idx < candidates.length) img.src = candidates[idx];
     });
   }
 
@@ -793,8 +904,8 @@
   } catch (e) {}
 
   const userId = tg?.initDataUnsafe?.user?.id || 999999999;
-  const STORAGE_KEY = 'anemas_progress_v8';
-  const TG_CLOUD_KEY = 'anemas_progress_v8';
+  const STORAGE_KEY = 'anemas_progress_v9';
+  const TG_CLOUD_KEY = 'anemas_progress_v9';
   const BOOK_ID = 'anemas';
 
   // ===== Аудиодвижок =====
@@ -1102,11 +1213,6 @@
     return { initAssets, unlock, playSfx, setEnabled, isEnabled, setMode };
   })();
 
-  setTimeout(() => AudioEngine.initAssets(), 100);
-  ['pointerdown', 'touchstart', 'click'].forEach(ev => {
-    window.addEventListener(ev, () => AudioEngine.unlock(), { passive: true });
-  });
-
   const soundBtn = document.getElementById('btn-sound');
   soundBtn.onclick = (e) => {
     e.stopPropagation();
@@ -1116,7 +1222,7 @@
     haptic();
   };
 
-  // ===== Улики и досье =====
+  // ===== Улики =====
   const CLUES = {
     WAX: 'Воск на изломе и надрезанное звено цепи',
     SEAL: 'Печать с императорским вензелем',
@@ -1188,7 +1294,6 @@
     state.updatedAt = Number(data.updatedAt) || Date.now();
   }
 
-  // ===== Сохранение / загрузка =====
   function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize())); } catch (e) {} }
   function loadLocal() {
     try {
@@ -1282,21 +1387,26 @@
     shelf: {
       title: 'Скрипторий · Полка хроник',
       shelf: true,
-      textDynamic: () => 'Тишина архива хранит шёпот веков.\n\nВыбери манускрипт на полке:',
+      textDynamic: () => 'Тишина архива хранит шёпот веков.\n\nКаждая книга — отдельная эпоха и расследование. Выбери манускрипт на полке:',
       dynamicChoices: () => {
         const saved = loadLocal();
         const sceneSaved = saved?.scene && saved.scene !== 's0_prologue';
         const choices = [
           {
             text: sceneSaved
-              ? '📖 Кодекс Анемас — продолжить расследование'
-              : '📖 Кодекс Анемас — Константинополь, 1453 (начать)',
+              ? '📖 I. Кодекс Анемас — продолжить расследование'
+              : '📖 I. Кодекс Анемас — Константинополь, 1453 (начать)',
             action: 'open_book',
             gold: true
           },
           {
-            text: '📕 Следующая хроника — «Печать Палеолога» (в работе)',
-            next: 'soon_book',
+            text: '📕 II. Печать Палеолога — тайны императорского двора (в работе)',
+            next: 'soon_book_2',
+            subtle: true
+          },
+          {
+            text: '📜 III. Тень Влахерны — новая хроника (скоро)',
+            next: 'soon_book_3',
             subtle: true
           }
         ];
@@ -1311,13 +1421,18 @@
       }
     },
 
-    soon_book: {
+    soon_book_2: {
       title: 'Глава II · Печать Палеолога',
       shelf: true,
       text: 'Следующий манускрипт ещё переписывают при свечах в глубине скриптория.\n\nНовая хроника откроется на полке позже — следи за обновлениями.',
-      choices: [
-        { text: '← Назад на полку хроник', next: 'shelf', subtle: true }
-      ]
+      choices: [{ text: '← Назад на полку хроник', next: 'shelf', subtle: true }]
+    },
+
+    soon_book_3: {
+      title: 'Глава III · Тень Влахерны',
+      shelf: true,
+      text: 'Третий свиток только готовится войти в архив.\n\nВпереди новые города, века и загадки. Возвращайся к полке — книги будут добавляться.',
+      choices: [{ text: '← Назад на полку хроник', next: 'shelf', subtle: true }]
     },
 
     s0_prologue: {
@@ -1788,6 +1903,10 @@
   };
 
   // ===== DOM =====
+  const splash = document.getElementById('splash');
+  const splashStatus = document.getElementById('splash-status');
+  const splashEnter = document.getElementById('splash-enter');
+
   const sceneStage = document.getElementById('scene-stage');
   const titleEl = document.getElementById('scene-title');
   const textEl = document.getElementById('scene-text');
@@ -1937,15 +2056,26 @@
     }
   };
 
+  // ===== Вход через врата Скриптория =====
+  splashEnter.onclick = () => {
+    AudioEngine.unlock();
+    AudioEngine.playSfx('intro');
+    haptic('medium');
+    splash.classList.add('hidden');
+  };
+
   // ===== Запуск =====
   async function boot() {
+    AudioEngine.initAssets();
     const local = loadLocal();
     if (local) applyData(local);
 
     if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
       renderScene(state.scene, { silent: true });
+      splashStatus.textContent = 'Найдено сохранённое расследование';
     } else {
       renderScene('shelf');
+      splashStatus.textContent = 'Архив готов. Нажми, чтобы зажечь свечу';
     }
 
     try {
@@ -1958,6 +2088,7 @@
           renderScene('shelf');
         }
         saveLocal();
+        splashStatus.textContent = 'Прогресс загружен из архива';
       }
     } catch (e) {}
   }
