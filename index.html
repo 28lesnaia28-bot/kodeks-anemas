@@ -8,13 +8,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #120d09;
-      --text: #efe3cc;
-      --muted: #b9a688;
-      --gold: #cfa45a;
-      --border: rgba(207, 164, 90, 0.35);
-      --btn: rgba(239, 227, 204, 0.07);
-      --btn-active: rgba(207, 164, 90, 0.24);
+      --bg: #0d0905;
+      --text: #f0e4cd;
+      --muted: #b8a484;
+      --gold: #d9ad5f;
+      --border: rgba(217, 173, 95, 0.34);
+      --btn: rgba(240, 228, 205, 0.065);
+      --btn-active: rgba(217, 173, 95, 0.24);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -39,23 +39,23 @@
     #scene-stage {
       position: relative;
       width: 100%;
-      height: 36dvh;
-      min-height: 200px;
+      height: 39dvh;
+      min-height: 220px;
       overflow: hidden;
-      background: #0c0805;
+      background: #070402;
       flex-shrink: 0;
+      border-bottom: 1px solid rgba(217, 173, 95, 0.24);
     }
 
-    /* ===== Сцена персонажа (внутри книги) ===== */
+    /* ===== Портреты в книге ===== */
     #portrait-stage {
       position: absolute;
       inset: 0;
-      z-index: 2;
+      z-index: 3;
       display: none;
+      background: #0a0603;
     }
-    #scene-stage.game-mode #portrait-stage {
-      display: block;
-    }
+    #scene-stage.game-mode #portrait-stage { display: block; }
 
     .portrait-layer {
       position: absolute;
@@ -66,145 +66,106 @@
       object-position: center 18%;
       opacity: 0;
       transform: scale(1.02);
-      transition: opacity 0.5s ease, transform 0.7s ease;
+      transition: opacity 0.45s ease, transform 0.7s ease;
       pointer-events: none;
       animation: breathe 5s infinite ease-in-out;
       color: transparent;
       font-size: 0;
     }
-    .portrait-layer.active { opacity: 1; transform: scale(1); }
+    .portrait-layer.active {
+      opacity: 1 !important;
+      transform: scale(1);
+    }
 
     @keyframes breathe {
       0%, 100% { transform: scale(1) translateY(0); }
       50% { transform: scale(1.012) translateY(-2px); }
     }
 
-    /* ===== Сцена полки хроник (главный экран) ===== */
+    /* ===== Главная сцена полки ===== */
     #shelf-stage {
       position: absolute;
       inset: 0;
       z-index: 4;
       display: none;
-      background: radial-gradient(circle at 25% 30%, #352212 0%, #160e08 62%, #0b0704 100%);
+      background: #060301;
       overflow: hidden;
     }
-    #scene-stage.shelf-mode #shelf-stage {
-      display: block;
-    }
+    #scene-stage.shelf-mode #shelf-stage { display: block; }
 
     #shelf-wrap {
       position: absolute;
-      inset: -2%;
-      animation: shelfPan 18s ease-in-out infinite alternate;
+      inset: 0;
+      animation: shelfPan 24s ease-in-out infinite alternate;
     }
     @keyframes shelfPan {
       0% { transform: scale(1.0) translate(0px, 0px); }
-      100% { transform: scale(1.045) translate(-6px, -4px); }
-    }
-
-    #shelf-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 42%;
-      display: block;
-      color: transparent;
-      font-size: 0;
+      100% { transform: scale(1.025) translate(-2px, -1px); }
     }
 
     #shelf-svg {
       width: 100%;
       height: 100%;
-      display: none;
+      display: block;
     }
 
-    /* Анимации поверх картинки полки: пламя лампы, печать, пылинки */
-    .lamp-glow {
-      position: absolute;
-      left: 8%;
-      top: 6%;
-      width: 28%;
-      height: 46%;
-      pointer-events: none;
-      background: radial-gradient(circle at 48% 46%, rgba(255, 198, 92, 0.62), rgba(230, 130, 35, 0.22) 42%, transparent 72%);
-      mix-blend-mode: screen;
-      animation: lampFlicker 3.1s infinite ease-in-out;
+    /* Анимация пламени строго от основания фитиля (без перезаписи SVG translate) */
+    .flame-anim {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: flameDance 2.4s infinite ease-in-out;
     }
-    @keyframes lampFlicker {
-      0%, 100% { opacity: 0.72; transform: scale(1, 1); }
-      25% { opacity: 0.95; transform: scale(1.03, 1.06); }
-      55% { opacity: 0.62; transform: scale(0.98, 0.96); }
-      80% { opacity: 0.9; transform: scale(1.02, 1.04); }
+    .flame-anim.slow {
+      animation-duration: 2.9s;
+    }
+    @keyframes flameDance {
+      0%, 100% { transform: scale(1, 1) skewX(-1.5deg); }
+      30% { transform: scale(1.05, 1.1) skewX(2deg); }
+      65% { transform: scale(0.95, 0.93) skewX(-2deg); }
+      82% { transform: scale(1.02, 1.04) skewX(1deg); }
     }
 
-    .lamp-core {
-      position: absolute;
-      left: 15.6%;
-      top: 17%;
-      width: 22px;
-      height: 38px;
-      pointer-events: none;
-      border-radius: 50% 50% 45% 45%;
-      background: radial-gradient(ellipse at 50% 65%, #fff6c2 0%, #ffc14d 45%, rgba(255, 130, 20, 0) 75%);
-      filter: blur(1.5px);
-      mix-blend-mode: screen;
-      animation: coreFlicker 2.3s infinite ease-in-out;
+    .halo-pulse {
+      animation: haloPulse 3.6s infinite ease-in-out;
     }
-    @keyframes coreFlicker {
-      0%, 100% { transform: translateY(0) scale(1, 1); opacity: 0.85; }
-      35% { transform: translateY(-1px) scale(1.06, 1.12); opacity: 1; }
-      70% { transform: translateY(0.5px) scale(0.95, 0.94); opacity: 0.75; }
-    }
-
-    .seal-glow {
-      position: absolute;
-      left: 17%;
-      top: 54%;
-      width: 110px;
-      height: 110px;
-      pointer-events: none;
-      background: radial-gradient(circle, rgba(220, 70, 50, 0.26), transparent 68%);
-      mix-blend-mode: screen;
-      animation: sealPulse 4.5s infinite ease-in-out;
-    }
-    @keyframes sealPulse {
-      0%, 100% { opacity: 0.35; transform: scale(0.95); }
-      50% { opacity: 0.75; transform: scale(1.12); }
+    @keyframes haloPulse {
+      0%, 100% { opacity: 0.78; }
+      35% { opacity: 0.98; }
+      70% { opacity: 0.68; }
     }
 
     .dust-layer {
       position: absolute;
       inset: 0;
+      z-index: 6;
       pointer-events: none;
       overflow: hidden;
     }
     .dust {
       position: absolute;
-      width: 3px;
-      height: 3px;
       border-radius: 50%;
-      background: #ffd88a;
+      background: #ffd98a;
       opacity: 0;
-      box-shadow: 0 0 6px rgba(255, 205, 110, 0.8);
+      box-shadow: 0 0 6px rgba(255, 198, 92, 0.85);
       animation: floatDust linear infinite;
     }
     @keyframes floatDust {
-      0% { transform: translateY(12px) translateX(0); opacity: 0; }
-      20% { opacity: 0.65; }
-      80% { opacity: 0.35; }
-      100% { transform: translateY(-85px) translateX(18px); opacity: 0; }
+      0% { transform: translateY(14px) translateX(0); opacity: 0; }
+      22% { opacity: 0.72; }
+      78% { opacity: 0.38; }
+      100% { transform: translateY(-75px) translateX(16px); opacity: 0; }
     }
 
     .vignette-bottom {
       position: absolute;
       inset: 0;
-      z-index: 6;
+      z-index: 8;
       pointer-events: none;
       background: linear-gradient(
         180deg,
-        rgba(18, 13, 9, 0.04) 0%,
-        rgba(18, 13, 9, 0.16) 58%,
-        rgba(18, 13, 9, 0.98) 100%
+        rgba(6, 3, 1, 0.08) 0%,
+        rgba(6, 3, 1, 0.16) 58%,
+        rgba(13, 9, 5, 0.99) 100%
       );
     }
 
@@ -215,7 +176,7 @@
       padding: 10px 14px max(16px, env(safe-area-inset-bottom));
       gap: 7px;
       overflow-y: auto;
-      background: linear-gradient(180deg, #17110c 0%, #120d09 100%);
+      background: linear-gradient(180deg, #140e09 0%, #0d0905 100%);
     }
 
     #nav-row {
@@ -225,14 +186,10 @@
       gap: 8px;
       min-height: 28px;
     }
-    .nav-left, .nav-right {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
+    .nav-left, .nav-right { display: flex; gap: 6px; align-items: center; }
     .nav-btn {
-      background: rgba(239, 227, 204, 0.07);
-      border: 1px solid rgba(207, 164, 90, 0.28);
+      background: rgba(240, 228, 205, 0.07);
+      border: 1px solid rgba(217, 173, 95, 0.28);
       color: var(--muted);
       font-family: inherit;
       font-size: 12px;
@@ -240,22 +197,19 @@
       border-radius: 8px;
       cursor: pointer;
     }
-    .nav-btn:active {
-      background: rgba(207, 164, 90, 0.22);
-      color: var(--text);
-    }
+    .nav-btn:active { background: rgba(217, 173, 95, 0.22); color: var(--text); }
 
     #scene-title {
       font-size: 11px;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--gold);
-      opacity: 0.92;
+      opacity: 0.94;
     }
 
     #scene-text {
-      font-size: 14.5px;
-      line-height: 1.5;
+      font-size: 14.8px;
+      line-height: 1.56;
       white-space: pre-line;
       color: var(--text);
       opacity: 0;
@@ -266,12 +220,16 @@
 
     #clue-bar {
       font-size: 12px;
-      color: var(--muted);
+      color: var(--gold);
       border-left: 2px solid var(--gold);
-      padding-left: 8px;
+      padding: 4px 0 4px 9px;
       display: none;
+      cursor: pointer;
+      background: rgba(217, 173, 95, 0.06);
+      border-radius: 0 8px 8px 0;
     }
     #clue-bar.show { display: block; }
+    #clue-bar small { color: var(--muted); display: block; font-size: 10.5px; margin-top: 2px; }
 
     .choices {
       display: flex;
@@ -288,7 +246,7 @@
       padding: 12px 14px;
       border-radius: 12px;
       font-size: 14px;
-      line-height: 1.35;
+      line-height: 1.36;
       font-family: inherit;
       text-align: left;
       cursor: pointer;
@@ -301,13 +259,66 @@
     }
     .choice-btn.gold {
       border-color: var(--gold);
-      background: rgba(207, 164, 90, 0.2);
+      background: rgba(217, 173, 95, 0.2);
     }
     .choice-btn.subtle {
       font-size: 13px;
       color: var(--muted);
-      border-color: rgba(207, 164, 90, 0.18);
+      border-color: rgba(217, 173, 95, 0.18);
       background: transparent;
+    }
+
+    /* Модалка архива улик */
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 2, 1, 0.88);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #modal.open { display: flex; }
+    #modal-card {
+      background: #17110b;
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 18px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 80dvh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+    }
+    #modal-title {
+      color: var(--gold);
+      font-size: 15px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .clue-item {
+      border-left: 2px solid var(--gold);
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      background: rgba(240, 228, 205, 0.035);
+      border-radius: 0 8px 8px 0;
+    }
+    .clue-item b { color: var(--gold); display: block; font-size: 14px; margin-bottom: 2px; }
+    .clue-item span { font-size: 13px; color: var(--text); opacity: 0.92; line-height: 1.45; }
+    #modal-close {
+      margin-top: 12px;
+      width: 100%;
+      background: rgba(217, 173, 95, 0.2);
+      border: 1px solid var(--gold);
+      color: var(--text);
+      font-family: inherit;
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -318,47 +329,383 @@
 
     <!-- Портреты внутри книги -->
     <div id="portrait-stage">
-      <img class="portrait-layer active" data-emotion="calm" src="metochites_calm.png.png" alt="">
-      <img class="portrait-layer" data-emotion="suspicious" src="metochites_suspicious.png.png" alt="">
-      <img class="portrait-layer" data-emotion="scared" src="metochites_scared.png.png" alt="">
+      <img class="portrait-layer active" data-emotion="calm"
+           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_calm.png.png" alt="">
+      <img class="portrait-layer" data-emotion="suspicious"
+           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_suspicious.png.png" alt="">
+      <img class="portrait-layer" data-emotion="scared"
+           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
     </div>
 
-    <!-- Живая полка хроник на главном экране -->
+    <!-- Главная полка хроник: исправленная византийская сцена -->
     <div id="shelf-stage">
       <div id="shelf-wrap">
-        <img id="shelf-img" src="shelf_books.png" alt="">
-        <!-- Резервный SVG, если картинка ещё не загружена -->
-        <svg id="shelf-svg" viewBox="0 0 800 480" preserveAspectRatio="xMidYMid slice">
+        <svg id="shelf-svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f3d48b"/>
-              <stop offset="50%" stop-color="#cfa45a"/>
-              <stop offset="100%" stop-color="#76531d"/>
+            <radialGradient id="bgWall" cx="25%" cy="42%" r="85%">
+              <stop offset="0%" stop-color="#5b3716"/>
+              <stop offset="32%" stop-color="#301c0c"/>
+              <stop offset="66%" stop-color="#160d06"/>
+              <stop offset="100%" stop-color="#070301"/>
+            </radialGradient>
+
+            <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff3c0" stop-opacity="0.95"/>
+              <stop offset="24%" stop-color="#ffc057" stop-opacity="0.55"/>
+              <stop offset="56%" stop-color="#c96e19" stop-opacity="0.2"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+
+            <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffd57e" stop-opacity="0.32"/>
+              <stop offset="55%" stop-color="#e08d28" stop-opacity="0.1"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
             </linearGradient>
+
+            <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fde6a8"/>
+              <stop offset="46%" stop-color="#d4a254"/>
+              <stop offset="100%" stop-color="#6e4916"/>
+            </linearGradient>
+
+            <linearGradient id="wax" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#fff4d4"/>
+              <stop offset="55%" stop-color="#e8d6ae"/>
+              <stop offset="100%" stop-color="#b89e6e"/>
+            </linearGradient>
+
+            <linearGradient id="pageL" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f5e4bc"/>
+              <stop offset="65%" stop-color="#d5b980"/>
+              <stop offset="100%" stop-color="#9e7f4c"/>
+            </linearGradient>
+            <linearGradient id="pageR" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ead4a4"/>
+              <stop offset="62%" stop-color="#c7a76e"/>
+              <stop offset="100%" stop-color="#8b6c3b"/>
+            </linearGradient>
+
+            <linearGradient id="bookBlue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2c4366"/>
+              <stop offset="55%" stop-color="#18283f"/>
+              <stop offset="100%" stop-color="#0a121e"/>
+            </linearGradient>
+            <linearGradient id="bookRed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7d3121"/>
+              <stop offset="55%" stop-color="#4f1d13"/>
+              <stop offset="100%" stop-color="#270c07"/>
+            </linearGradient>
+            <linearGradient id="bookOchre" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8c642b"/>
+              <stop offset="55%" stop-color="#583d17"/>
+              <stop offset="100%" stop-color="#2d1e09"/>
+            </linearGradient>
+
+            <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#53361c"/>
+              <stop offset="24%" stop-color="#2e1c0d"/>
+              <stop offset="100%" stop-color="#0d0703"/>
+            </linearGradient>
+
+            <linearGradient id="monkRobe" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3c2918"/>
+              <stop offset="45%" stop-color="#1e130b"/>
+              <stop offset="100%" stop-color="#090502"/>
+            </linearGradient>
+
+            <linearGradient id="doorGap" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#d9b16e" stop-opacity="0.65"/>
+              <stop offset="100%" stop-color="#4a3218" stop-opacity="0.15"/>
+            </linearGradient>
+
+            <filter id="blurBig" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="12"/>
+            </filter>
+            <filter id="blurSmall" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="2.5"/>
+            </filter>
+
+            <filter id="grain" x="0%" y="0%" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" stitchTiles="stitch" result="noise"/>
+              <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.08 0" in="noise" result="softNoise"/>
+              <feComposite operator="over" in="softNoise" in2="SourceGraphic"/>
+            </filter>
           </defs>
-          <rect x="0" y="378" width="800" height="102" fill="#160e08"/>
-          <rect x="0" y="374" width="800" height="9" fill="#3d2917"/>
-          <g transform="translate(170, 210)">
-            <rect x="18" y="130" width="44" height="12" rx="4" fill="url(#gold)"/>
-            <rect x="30" y="96" width="20" height="36" fill="#5e4321"/>
-            <rect x="28" y="20" width="24" height="58" rx="4" fill="#dfd0ab"/>
-            <path d="M40 12 C28 -10, 33 -32, 40 -46 C47 -32, 52 -10, 40 12 Z" fill="#ffa938"/>
+
+          <!-- Фон комнаты -->
+          <rect width="800" height="600" fill="url(#bgWall)"/>
+
+          <!-- Каменные стены и арки -->
+          <g opacity="0.9">
+            <path d="M30 460 L30 140 Q105 65 180 140 L180 460 Z" fill="#110a05" stroke="#3a2614" stroke-width="5"/>
+            <path d="M48 460 L48 154 Q105 96 162 154 L162 460" fill="none" stroke="#24160b" stroke-width="3"/>
+
+            <!-- Правая арка с подземным ходом -->
+            <path d="M465 460 L465 105 Q605 20 745 105 L745 460 Z" fill="#090502" stroke="#422b16" stroke-width="6"/>
+            <path d="M482 460 L482 118 Q605 45 728 118 L728 460" fill="none" stroke="#28180a" stroke-width="3.5"/>
+            <!-- Каменная кладка -->
+            <path d="M482 175 L728 175 M482 240 L728 240 M482 305 L728 305 M482 370 L728 370" stroke="#1c1008" stroke-width="1.8" opacity="0.6"/>
+            <rect x="632" y="92" width="26" height="368" fill="#1e1209" stroke="#3c2815" stroke-width="2"/>
+            <rect x="468" y="92" width="24" height="368" fill="#1e1209" stroke="#3c2815" stroke-width="2"/>
           </g>
-          <g transform="translate(295, 330)">
-            <rect x="0" y="0" width="190" height="34" fill="#22314a" stroke="#1b1007" stroke-width="3"/>
-            <rect x="0" y="-34" width="170" height="32" fill="#5c2518" stroke="#1b1007" stroke-width="3"/>
-            <rect x="0" y="-64" width="150" height="28" fill="#5c431b" stroke="#1b1007" stroke-width="3"/>
+
+          <!-- Приоткрытая тяжёлая дверь в арке и свет из подземелья -->
+          <g transform="translate(515, 130)">
+            <rect x="16" y="16" width="140" height="320" fill="#040201"/>
+            <!-- Щель света -->
+            <polygon points="140,22 156,30 156,332 140,326" fill="url(#doorGap)"/>
+            <!-- Тяжёлая деревянная дверь -->
+            <polygon points="18,22 138,36 138,326 18,336" fill="#2b1c0f" stroke="#52391f" stroke-width="3"/>
+            <line x1="18" y1="100" x2="138" y2="108" stroke="#4a3928" stroke-width="4"/>
+            <line x1="18" y1="225" x2="138" y2="229" stroke="#4a3928" stroke-width="4"/>
+            <circle cx="116" cy="168" r="8" fill="none" stroke="url(#gold)" stroke-width="2.5"/>
+            <!-- Луч из проёма -->
+            <polygon points="140,55 235,155 235,325 140,300" fill="url(#beam)" opacity="0.55"/>
           </g>
+
+          <!-- Тёмная фигура хранителя в капюшоне у двери (справа) -->
+          <g transform="translate(530, 135)">
+            <!-- Мягкий контражур -->
+            <ellipse cx="85" cy="150" rx="82" ry="130" fill="#442810" opacity="0.62" filter="url(#blurBig)"/>
+            <!-- Силуэт в рясе -->
+            <path d="M85 16
+                     C62 20, 50 46, 48 80
+                     C46 114, 32 148, 18 205
+                     L34 270 L142 270 L156 205
+                     C142 148, 128 114, 126 80
+                     C124 46, 108 20, 85 16 Z"
+                  fill="url(#monkRobe)" stroke="#996d3c" stroke-width="2.2"/>
+            <!-- Капюшон и тень лица -->
+            <path d="M85 26 C69 32, 59 56, 57 92 C70 78, 100 78, 113 92 C111 56, 101 32, 85 26 Z" fill="#050301"/>
+            <!-- Глаза -->
+            <circle cx="75" cy="72" r="2.4" fill="#f6ca70" opacity="0.9"/>
+            <circle cx="95" cy="72" r="2.4" fill="#f6ca70" opacity="0.9"/>
+            <!-- Складки рясы -->
+            <path d="M46 158 Q64 212 50 270 M85 128 L85 270 M124 158 Q106 212 120 270"
+                  stroke="#55391d" stroke-width="2.4" fill="none" opacity="0.8"/>
+            <!-- Рука, придерживающая дверь -->
+            <path d="M126 144 Q148 146 160 156" stroke="#7c592e" stroke-width="7" stroke-linecap="round" fill="none"/>
+
+            <!-- Свеча в руке монаха (стоит ровно) -->
+            <g transform="translate(24, 188)">
+              <rect x="4" y="58" width="24" height="6" rx="2" fill="url(#gold)"/>
+              <rect x="11" y="36" width="10" height="22" fill="#735327"/>
+              <rect x="2" y="32" width="28" height="6" rx="2" fill="url(#gold)"/>
+              <rect x="8" y="8" width="16" height="24" rx="2" fill="url(#wax)" stroke="#5c4524" stroke-width="1"/>
+              <line x1="16" y1="8" x2="16" y2="3" stroke="#2b1a0a" stroke-width="2"/>
+              <!-- Огонь строго над фитилём -->
+              <g transform="translate(16, 3)">
+                <g class="flame-anim slow">
+                  <path d="M0 0 C-8 -12, -5 -24, 0 -34 C5 -24, 8 -12, 0 0 Z" fill="#ffa938"/>
+                  <path d="M0 -2 C-4 -9, -2 -18, 0 -25 C2 -18, 4 -9, 0 -2 Z" fill="#fff3c0"/>
+                </g>
+              </g>
+              <circle cx="16" cy="-10" r="17" fill="#ffc966" opacity="0.34" filter="url(#blurSmall)"/>
+            </g>
+          </g>
+
+          <!-- Свитки в верхней нише (не перекрывают голову монаха) -->
+          <g transform="translate(595, 128)">
+            <rect x="0" y="0" width="26" height="64" rx="7" fill="#7c5d36" stroke="#2b1c0b" stroke-width="2.5"/>
+            <ellipse cx="13" cy="6" rx="13" ry="5" fill="#a4804c"/>
+            <rect x="32" y="12" width="24" height="54" rx="7" fill="#684c27" stroke="#2b1c0b" stroke-width="2.5"/>
+            <ellipse cx="44" cy="18" rx="12" ry="4.5" fill="#91703f"/>
+          </g>
+
+          <!-- Лучи света от свечей -->
+          <g style="mix-blend-mode: screen;" opacity="0.72">
+            <polygon points="185,200 380,520 560,560 240,560" fill="url(#beam)"/>
+            <polygon points="185,200 255,560 70,560" fill="url(#beam)" opacity="0.65"/>
+            <polygon points="185,200 560,220 690,400 320,370" fill="url(#beam)" opacity="0.42"/>
+          </g>
+
+          <!-- Большой тёплый ореол слева -->
+          <circle class="halo-pulse" cx="185" cy="205" r="195" fill="url(#lampGlow)" style="mix-blend-mode: screen;"/>
+
+          <!-- Массивный дубовый стол -->
+          <rect x="0" y="458" width="800" height="142" fill="url(#desk)"/>
+          <rect x="0" y="452" width="800" height="12" fill="#5e3f22"/>
+          <rect x="0" y="464" width="800" height="3" fill="#1f1308"/>
+          <!-- Резной крест на передней стенке стола -->
+          <g transform="translate(380, 532)" stroke="#755229" stroke-width="3.2" fill="none" opacity="0.82">
+            <circle cx="0" cy="0" r="26"/>
+            <line x1="0" y1="-18" x2="0" y2="18"/>
+            <line x1="-15" y1="-6" x2="15" y2="-6"/>
+            <line x1="-10" y1="5" x2="10" y2="5"/>
+          </g>
+
+          <!-- ===== СВЕЧА 1 (высокая, бронзовый подсвечник, стоит на столе) ===== -->
+          <g transform="translate(130, 190)">
+            <!-- Основание на столе (y=270 -> global 460) -->
+            <path d="M6 270 L98 270 L86 252 L18 252 Z" fill="url(#gold)" stroke="#2b1a0a" stroke-width="2"/>
+            <rect x="24" y="232" width="56" height="20" rx="4" fill="#6b4c23" stroke="#2b1a0a" stroke-width="2"/>
+            <rect x="42" y="122" width="20" height="110" fill="#735227" stroke="#2b1a0a" stroke-width="2"/>
+            <ellipse cx="52" cy="180" rx="15" ry="7" fill="url(#gold)" stroke="#2b1a0a" stroke-width="1.5"/>
+            <rect x="24" y="110" width="56" height="14" rx="6" fill="url(#gold)" stroke="#2b1a0a" stroke-width="2"/>
+            <!-- Широкая чаша -->
+            <path d="M16 102 Q52 122 88 102 L80 112 Q52 128 24 112 Z" fill="#3d2813"/>
+            <ellipse cx="52" cy="100" rx="36" ry="8" fill="url(#gold)" stroke="#2b1a0a" stroke-width="2"/>
+            <ellipse cx="52" cy="98" rx="26" ry="4" fill="#2e1c0a"/>
+            <!-- Толстая свеча с потёками воска -->
+            <rect x="35" y="20" width="34" height="80" rx="4" fill="url(#wax)" stroke="#5a4221" stroke-width="1.8"/>
+            <path d="M35 36 Q43 46 39 58 Q47 66 42 80 L35 80 Z" fill="#fff8e4" opacity="0.85"/>
+            <path d="M69 30 Q62 44 66 60 Q59 70 64 82 L69 82 Z" fill="#bda578" opacity="0.8"/>
+            <ellipse cx="52" cy="20" rx="17" ry="5" fill="#f5e6c4" stroke="#5a4221" stroke-width="1.5"/>
+            <!-- Фитиль -->
+            <line x1="52" y1="20" x2="52" y2="10" stroke="#241408" stroke-width="3"/>
+            <!-- Огонь строго на фитиле -->
+            <g transform="translate(52, 10)">
+              <g class="flame-anim">
+                <path d="M0 0 C-17 -26, -11 -56, 0 -76 C11 -56, 17 -26, 0 0 Z" fill="#ff9c2a"/>
+                <path d="M0 -4 C-10 -22, -6 -44, 0 -60 C6 -44, 10 -22, 0 -4 Z" fill="#ffdc78"/>
+                <path d="M0 -8 C-5 -18, -3 -32, 0 -42 C3 -32, 5 -18, 0 -8 Z" fill="#fffbe2"/>
+              </g>
+            </g>
+            <path d="M52 -70 Q43 -96 55 -122 Q65 -144 51 -166" fill="none" stroke="#e0cca6" stroke-width="1.5" opacity="0.24">
+              <animate attributeName="d" dur="6s" repeatCount="indefinite"
+                values="M52 -70 Q43 -96 55 -122 Q65 -144 51 -166;
+                        M52 -70 Q61 -94 49 -120 Q39 -144 53 -166;
+                        M52 -70 Q43 -96 55 -122 Q65 -144 51 -166"/>
+            </path>
+          </g>
+
+          <!-- ===== СВЕЧА 2 (средняя, латунный подсвечник, стоит на столе) ===== -->
+          <g transform="translate(212, 270)">
+            <!-- Основание на столе (y=190 -> global 460) -->
+            <path d="M4 190 L68 190 L58 176 L14 176 Z" fill="url(#gold)" stroke="#2b1a0a" stroke-width="1.8"/>
+            <rect x="24" y="146" width="24" height="30" fill="#684a22" stroke="#2b1a0a" stroke-width="1.5"/>
+            <rect x="14" y="136" width="44" height="10" rx="4" fill="url(#gold)" stroke="#2b1a0a" stroke-width="1.8"/>
+            <path d="M6 128 Q36 144 66 128 L60 136 Q36 148 12 136 Z" fill="#3d2813"/>
+            <ellipse cx="36" cy="128" rx="28" ry="6.5" fill="url(#gold)" stroke="#2b1a0a" stroke-width="1.8"/>
+            <ellipse cx="36" cy="126" rx="20" ry="3.5" fill="#2e1c0a"/>
+            <!-- Свеча -->
+            <rect x="23" y="60" width="26" height="66" rx="3" fill="url(#wax)" stroke="#5a4221" stroke-width="1.5"/>
+            <path d="M23 74 Q30 82 27 92 Q33 100 29 112 L23 112 Z" fill="#fff8e4" opacity="0.85"/>
+            <ellipse cx="36" cy="60" rx="13" ry="4" fill="#f5e6c4" stroke="#5a4221" stroke-width="1.2"/>
+            <line x1="36" y1="60" x2="36" y2="52" stroke="#241408" stroke-width="2.4"/>
+            <!-- Огонь на фитиле -->
+            <g transform="translate(36, 52)">
+              <g class="flame-anim slow">
+                <path d="M0 0 C-12 -19, -8 -40, 0 -54 C8 -40, 12 -19, 0 0 Z" fill="#ffa533"/>
+                <path d="M0 -3 C-7 -15, -4 -29, 0 -40 C4 -29, 7 -15, 0 -3 Z" fill="#ffe38a"/>
+              </g>
+            </g>
+          </g>
+
+          <!-- ===== СТОПКА ИЗ 3 ТЯЖЁЛЫХ КОДЕКСОВ НА СТОЛЕ ===== -->
+          <!-- Нижний синий -->
+          <g transform="translate(195, 410)">
+            <polygon points="0,30 26,6 214,6 188,30" fill="#3d2b19" stroke="#140c05" stroke-width="3"/>
+            <rect x="0" y="30" width="188" height="38" rx="3" fill="url(#bookBlue)" stroke="#120a04" stroke-width="3"/>
+            <polygon points="188,30 214,6 214,40 188,68" fill="url(#pageL)" stroke="#120a04" stroke-width="2.5"/>
+            <line x1="188" y1="30" x2="188" y2="68" stroke="#120a04" stroke-width="3"/>
+            <rect x="24" y="34" width="12" height="30" rx="2" fill="url(#gold)" stroke="#2b1b0a" stroke-width="1.5"/>
+            <rect x="94" y="34" width="13" height="30" rx="2" fill="url(#gold)" stroke="#2b1b0a" stroke-width="1.5"/>
+          </g>
+          <!-- Средний красный -->
+          <g transform="translate(212, 370)">
+            <polygon points="0,27 24,4 192,4 168,27" fill="#522e1c" stroke="#140c05" stroke-width="3"/>
+            <rect x="0" y="27" width="168" height="36" rx="3" fill="url(#bookRed)" stroke="#120a04" stroke-width="3"/>
+            <polygon points="168,27 192,4 192,36 168,60" fill="url(#pageL)" stroke="#120a04" stroke-width="2.5"/>
+            <line x1="168" y1="27" x2="168" y2="60" stroke="#120a04" stroke-width="3"/>
+            <rect x="20" y="31" width="11" height="28" rx="2" fill="url(#gold)" stroke="#2b1b0a" stroke-width="1.5"/>
+            <rect x="84" y="31" width="12" height="28" rx="2" fill="url(#gold)" stroke="#2b1b0a" stroke-width="1.5"/>
+            <circle cx="56" cy="45" r="9" fill="none" stroke="url(#gold)" stroke-width="2.4"/>
+          </g>
+          <!-- Верхний охристый с печатью -->
+          <g transform="translate(232, 334)">
+            <polygon points="0,24 22,2 176,2 154,24" fill="#4f3c22" stroke="#140c05" stroke-width="3"/>
+            <rect x="0" y="24" width="154" height="33" rx="3" fill="url(#bookOchre)" stroke="#120a04" stroke-width="3"/>
+            <polygon points="154,24 176,2 176,33 154,56" fill="url(#pageR)" stroke="#120a04" stroke-width="2.5"/>
+            <line x1="154" y1="24" x2="154" y2="56" stroke="#120a04" stroke-width="3"/>
+            <rect x="16" y="28" width="10" height="25" rx="2" fill="url(#gold)" stroke="#2b1b0a" stroke-width="1.5"/>
+            <circle cx="96" cy="40" r="10" fill="#8c1f1f" stroke="url(#gold)" stroke-width="2"/>
+            <circle cx="96" cy="40" r="3.6" fill="none" stroke="#fae09e" stroke-width="1.2"/>
+          </g>
+
+          <!-- ===== РАСКРЫТЫЙ КОДЕКС НА ДЕРЕВЯННОМ ПЮПИТРЕ НА СТОЛЕ (между книгами и монахом) ===== -->
+          <g transform="translate(392, 372)">
+            <!-- Основание пюпитра на столе (y=88 -> global 460) -->
+            <polygon points="12,88 162,88 150,102 24,102" fill="#2f1d0e" stroke="#140b04" stroke-width="2.2"/>
+            <rect x="48" y="72" width="72" height="16" fill="#24150a" stroke="#140b04" stroke-width="1.8"/>
+            <!-- Наклонная доска -->
+            <polygon points="8,20 84,6 168,10 160,58 88,74 18,58" fill="#3d2613" stroke="#170d05" stroke-width="2.5"/>
+
+            <!-- Левая страница -->
+            <polygon points="22,42 14,22 86,12 96,34" fill="url(#pageL)" stroke="#29190a" stroke-width="2"/>
+            <!-- Правая страница -->
+            <polygon points="96,34 86,12 158,16 164,38" fill="url(#pageR)" stroke="#29190a" stroke-width="2"/>
+
+            <!-- Миниатюра -->
+            <g transform="translate(28, 19)">
+              <polygon points="0,11 44,3 54,18 8,26" fill="#1d3657" stroke="url(#gold)" stroke-width="1.8"/>
+              <circle cx="27" cy="12" r="5.5" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
+              <path d="M21 18 Q27 14 33 18 L36 25 L18 25 Z" fill="#8c271b"/>
+              <circle cx="8" cy="9" r="1.1" fill="#fae09e"/>
+              <circle cx="44" cy="12" r="1.1" fill="#fae09e"/>
+            </g>
+
+            <!-- Рукописные строки -->
+            <g stroke="#6d502b" stroke-width="1.5" opacity="0.72">
+              <line x1="104" y1="20" x2="152" y2="23"/>
+              <line x1="103" y1="24" x2="150" y2="27"/>
+              <line x1="102" y1="28" x2="146" y2="31"/>
+              <line x1="101" y1="32" x2="140" y2="35"/>
+            </g>
+            <rect x="103" y="17" width="7" height="7" fill="#9c251e" stroke="url(#gold)" stroke-width="1"/>
+            <!-- Корешок -->
+            <polygon points="86,12 96,34 88,43 76,22" fill="#482814" stroke="#1a0f06" stroke-width="2"/>
+
+            <!-- Алая закладка с печатью -->
+            <path d="M88 39 Q95 62 86 84" fill="none" stroke="#9c2424" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="86" cy="85" r="8" fill="#821c1c" stroke="url(#gold)" stroke-width="2"/>
+          </g>
+
+          <!-- Чернильница с пером (справа на столе) -->
+          <g transform="translate(628, 412)">
+            <ellipse cx="26" cy="48" rx="22" ry="6.5" fill="#1c1108"/>
+            <path d="M8 28 Q26 21 44 28 L40 48 Q26 53 12 48 Z" fill="#30251c" stroke="#664d2c" stroke-width="2"/>
+            <ellipse cx="26" cy="28" rx="19" ry="5.5" fill="#17100b" stroke="url(#gold)" stroke-width="1.6"/>
+            <circle cx="26" cy="39" r="4.5" fill="none" stroke="url(#gold)" stroke-width="1.5"/>
+            <path d="M26 28 Q40 2 64 -20 Q66 -4 52 15 Q40 28 26 28 Z" fill="#ead6aa" stroke="#836637" stroke-width="1.6"/>
+            <path d="M26 28 Q45 6 62 -16" fill="none" stroke="#9e7f4b" stroke-width="1.3"/>
+          </g>
+
+          <!-- Лист пергамента на столе -->
+          <g transform="translate(300, 526)">
+            <polygon points="0,18 44,6 118,11 84,30" fill="#dcc699" stroke="#5b4422" stroke-width="1.6" opacity="0.86"/>
+            <g stroke="#6e532e" stroke-width="1.4" opacity="0.58">
+              <line x1="18" y1="14" x2="84" y2="12"/>
+              <line x1="24" y1="18" x2="72" y2="17"/>
+              <line x1="30" y1="22" x2="64" y2="22"/>
+            </g>
+          </g>
+
+          <!-- Заметная паутина в верхних углах -->
+          <g stroke="#e8d7b8" stroke-width="1.4" opacity="0.46" fill="none">
+            <!-- Правая -->
+            <path d="M800 0 Q730 35 690 98"/>
+            <path d="M800 28 Q742 56 706 112"/>
+            <path d="M800 58 Q750 78 722 124"/>
+            <path d="M746 44 Q768 84 696 102"/>
+            <path d="M768 22 Q732 54 700 106"/>
+            <path d="M780 12 Q750 42 710 108"/>
+            <!-- Левая -->
+            <path d="M0 0 Q58 30 98 86"/>
+            <path d="M0 28 Q50 50 86 98"/>
+            <path d="M0 58 Q40 72 76 106"/>
+            <path d="M50 36 Q30 70 94 90"/>
+            <path d="M28 14 Q60 44 90 94"/>
+          </g>
+
+          <!-- Зерно -->
+          <rect width="800" height="600" fill="transparent" filter="url(#grain)" opacity="0.42" pointer-events="none"/>
         </svg>
       </div>
 
-      <div class="lamp-glow"></div>
-      <div class="lamp-core"></div>
-      <div class="seal-glow"></div>
       <div class="dust-layer" id="dust-layer"></div>
+      <div class="vignette-bottom"></div>
     </div>
-
-    <div class="vignette-bottom"></div>
   </div>
 
   <div id="story-panel">
@@ -378,68 +725,51 @@
   </div>
 </div>
 
+<!-- Модалка архива улик -->
+<div id="modal">
+  <div id="modal-card">
+    <div id="modal-title">Архив улик</div>
+    <div id="modal-body"></div>
+    <button id="modal-close">Закрыть</button>
+  </div>
+</div>
+
 <script>
-  // ===== Генерация пылинок над полкой =====
+  // ===== Пылинки над полкой =====
   (function initDust() {
     const layer = document.getElementById('dust-layer');
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 18; i++) {
       const d = document.createElement('div');
       d.className = 'dust';
-      d.style.left = (8 + Math.random() * 75) + '%';
-      d.style.top = (38 + Math.random() * 42) + '%';
-      d.style.animationDuration = (5 + Math.random() * 7) + 's';
-      d.style.animationDelay = (-Math.random() * 8) + 's';
-      d.style.width = d.style.height = (2 + Math.random() * 2.5) + 'px';
+      d.style.left = (8 + Math.random() * 72) + '%';
+      d.style.top = (34 + Math.random() * 46) + '%';
+      d.style.animationDuration = (5.5 + Math.random() * 7) + 's';
+      d.style.animationDelay = (-Math.random() * 9) + 's';
+      d.style.width = d.style.height = (2 + Math.random() * 2.4) + 'px';
       layer.appendChild(d);
     }
   })();
 
-  // ===== Надёжная загрузка картинок с несколькими fallback-вариантами =====
+  // ===== Надёжная загрузка портретов (raw GitHub + локальные варианты) =====
   function setupImageFallback(img, candidates) {
     if (!img || !candidates || !candidates.length) return;
     let idx = 0;
-    img.dataset.fbIdx = '0';
     img.addEventListener('error', function () {
       idx++;
       if (idx < candidates.length) {
-        img.dataset.fbIdx = String(idx);
         img.src = candidates[idx];
-      } else {
-        img.style.opacity = '0';
-        if (img.id === 'shelf-img') {
-          img.style.display = 'none';
-          const svg = document.getElementById('shelf-svg');
-          if (svg) svg.style.display = 'block';
-        }
       }
     });
   }
 
-  // Портреты Метохита: и .png.png, и .png
-  document.querySelectorAll('.portrait-layer').forEach((img, i) => {
-    const names = ['calm', 'suspicious', 'scared'][i];
+  document.querySelectorAll('.portrait-layer').forEach((img) => {
+    const name = img.dataset.emotion;
     setupImageFallback(img, [
-      `metochites_${names}.png.png`,
-      `metochites_${names}.png`,
-      `./metochites_${names}.png.png`,
-      `./metochites_${names}.png`
+      `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_${name}.png.png`,
+      `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_${name}.png`,
+      `metochites_${name}.png.png`,
+      `metochites_${name}.png`
     ]);
-  });
-
-  // Картинка полки: .png.png, .png, .jpg
-  const shelfImg = document.getElementById('shelf-img');
-  setupImageFallback(shelfImg, [
-    'shelf_books.png',
-    'shelf_books.png.png',
-    'shelf_books.jpg',
-    'shelf_books.jpeg'
-  ]);
-  shelfImg.addEventListener('load', () => {
-    if (shelfImg.naturalWidth > 20) {
-      shelfImg.style.display = 'block';
-      const svg = document.getElementById('shelf-svg');
-      if (svg) svg.style.display = 'none';
-    }
   });
 
   // ===== Telegram =====
@@ -447,8 +777,8 @@
   if (tg) {
     tg.ready();
     tg.expand();
-    tg.setHeaderColor?.('#120d09');
-    tg.setBackgroundColor?.('#120d09');
+    tg.setHeaderColor?.('#0d0905');
+    tg.setBackgroundColor?.('#0d0905');
   }
   function haptic(type = 'light') {
     try { tg?.HapticFeedback?.impactOccurred?.(type); } catch (e) {}
@@ -463,29 +793,23 @@
   } catch (e) {}
 
   const userId = tg?.initDataUnsafe?.user?.id || 999999999;
-  const STORAGE_KEY = 'anemas_progress_v4';
-  const TG_CLOUD_KEY = 'anemas_progress_v4';
+  const STORAGE_KEY = 'anemas_progress_v8';
+  const TG_CLOUD_KEY = 'anemas_progress_v8';
   const BOOK_ID = 'anemas';
 
-  // ===== Музыкальный движок (WAV в памяти + вывод на динамик iPhone/Android) =====
+  // ===== Аудиодвижок =====
   const AudioEngine = (() => {
     const SR = 22050;
     let enabled = true;
     let assetsReady = false;
     let unlocked = false;
     let currentMode = 'shelf';
-
-    let shelfBgm = null;
-    let storyBgm = null;
-    let shelfUrl = null;
-    let storyUrl = null;
+    let shelfBgm = null, storyBgm = null;
     const sfxUrls = {};
-    const sfxEls = {};
 
     function writeStr(view, offset, str) {
       for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
     }
-
     function encodeWav(samples) {
       const buffer = new ArrayBuffer(44 + samples.length * 2);
       const view = new DataView(buffer);
@@ -511,7 +835,6 @@
       return new Blob([view], { type: 'audio/wav' });
     }
 
-    // Мягкая струна/лира/арфа
     function addPluck(buf, startSec, freq, durSec, amp) {
       const start = Math.floor(startSec * SR);
       const len = Math.floor(durSec * SR);
@@ -522,14 +845,11 @@
         const att = Math.min(1, t / 0.025);
         let s = 0;
         for (let h = 1; h <= 4; h++) {
-          const decay = Math.exp(-t * (1.7 + h * 0.75));
-          s += Math.sin(2 * Math.PI * freq * h * t) * (1 / Math.pow(h, 1.55)) * decay;
+          s += Math.sin(2 * Math.PI * freq * h * t) * (1 / Math.pow(h, 1.55)) * Math.exp(-t * (1.7 + h * 0.75));
         }
         buf[idx] += s * att * amp;
       }
     }
-
-    // Тёплый виолончельный/хоровой пэд
     function addPad(buf, startSec, durSec, freq, amp) {
       const start = Math.floor(startSec * SR);
       const len = Math.floor(durSec * SR);
@@ -543,14 +863,12 @@
         if (t < attSec) env = 0.5 - 0.5 * Math.cos(Math.PI * t / attSec);
         else if (t > durSec - relSec) env = 0.5 - 0.5 * Math.cos(Math.PI * (durSec - t) / relSec);
         const vib = 1 + 0.0025 * Math.sin(2 * Math.PI * 0.22 * t + startSec);
-        let s =
-          Math.sin(2 * Math.PI * freq * vib * t) * 0.66 +
-          Math.sin(2 * Math.PI * freq * 2 * t) * 0.22 +
-          Math.sin(2 * Math.PI * freq * 3 * t) * 0.08;
+        let s = Math.sin(2 * Math.PI * freq * vib * t) * 0.66
+              + Math.sin(2 * Math.PI * freq * 2 * t) * 0.22
+              + Math.sin(2 * Math.PI * freq * 3 * t) * 0.08;
         buf[idx] += s * env * amp;
       }
     }
-
     function addLowPulse(buf, startSec, freq, durSec, amp) {
       const start = Math.floor(startSec * SR);
       const len = Math.floor(durSec * SR);
@@ -559,11 +877,9 @@
         if (idx >= buf.length) break;
         const t = i / SR;
         const env = Math.exp(-t * 4.5) * Math.min(1, t / 0.03);
-        const s = Math.sin(2 * Math.PI * freq * t) + 0.3 * Math.sin(2 * Math.PI * freq * 2 * t);
-        buf[idx] += s * env * amp;
+        buf[idx] += (Math.sin(2 * Math.PI * freq * t) + 0.3 * Math.sin(2 * Math.PI * freq * 2 * t)) * env * amp;
       }
     }
-
     function addBell(buf, startSec, freq, durSec, amp) {
       const start = Math.floor(startSec * SR);
       const len = Math.floor(durSec * SR);
@@ -575,116 +891,70 @@
         const att = Math.min(1, t / 0.02);
         let s = 0;
         partials.forEach((p, k) => {
-          const dec = Math.exp(-t * (1.25 + k * 0.8));
-          s += Math.sin(2 * Math.PI * freq * p * t) * (1 / (k + 1.25)) * dec;
+          s += Math.sin(2 * Math.PI * freq * p * t) * (1 / (k + 1.25)) * Math.exp(-t * (1.25 + k * 0.8));
         });
         buf[idx] += s * att * amp;
       }
     }
-
-    function addEcho(buf, delaySec = 0.32, feedback = 0.28) {
+    function addEcho(buf, delaySec = 0.34, feedback = 0.27) {
       const d = Math.floor(delaySec * SR);
-      for (let i = d; i < buf.length; i++) {
-        buf[i] += buf[i - d] * feedback;
-      }
+      for (let i = d; i < buf.length; i++) buf[i] += buf[i - d] * feedback;
     }
-
     function normalize(buf, target = 0.82) {
       let max = 0.0001;
-      for (let i = 0; i < buf.length; i++) {
-        const a = Math.abs(buf[i]);
-        if (a > max) max = a;
-      }
+      for (let i = 0; i < buf.length; i++) if (Math.abs(buf[i]) > max) max = Math.abs(buf[i]);
       const k = target / max;
       for (let i = 0; i < buf.length; i++) buf[i] *= k;
     }
 
-    // Главная тема полки: тёплая, мрачная, созерцательная (D minor/Dorian)
     function buildShelfBgm() {
       const dur = 20;
       const buf = new Float32Array(Math.floor(dur * SR));
-
       const chords = [
-        { t: 0.0, d: 5.5, freqs: [73.42, 146.83, 174.61, 220.00, 293.66] }, // Dm
-        { t: 4.8, d: 5.5, freqs: [65.41, 130.81, 174.61, 220.00, 261.63] }, // Cm/Dm
-        { t: 9.6, d: 5.5, freqs: [58.27, 116.54, 174.61, 233.08, 293.66] }, // Bb/Dm
-        { t: 14.4, d: 5.6, freqs: [55.00, 110.00, 164.81, 220.00, 261.63] } // A/Dm
+        { t: 0.0, d: 5.5, freqs: [73.42, 146.83, 174.61, 220.00, 293.66] },
+        { t: 4.8, d: 5.5, freqs: [65.41, 130.81, 174.61, 220.00, 261.63] },
+        { t: 9.6, d: 5.5, freqs: [58.27, 116.54, 174.61, 233.08, 293.66] },
+        { t: 14.4, d: 5.6, freqs: [55.00, 110.00, 164.81, 220.00, 261.63] }
       ];
-      chords.forEach(ch => {
-        ch.freqs.forEach((f, idx) => addPad(buf, ch.t, ch.d, f, idx === 0 ? 0.095 : (idx === 1 ? 0.075 : 0.05)));
-      });
-
-      // Мягкая мелодия лиры
+      chords.forEach(ch => ch.freqs.forEach((f, idx) => addPad(buf, ch.t, ch.d, f, idx === 0 ? 0.095 : (idx === 1 ? 0.075 : 0.05))));
       const melody = [
-        [0.25, 293.66, 2.0, 0.21],
-        [1.1, 349.23, 1.8, 0.17],
-        [1.95, 311.13, 2.1, 0.20],
-        [2.9, 293.66, 2.0, 0.17],
-        [3.8, 440.00, 1.9, 0.16],
-        [5.0, 392.00, 2.0, 0.19],
-        [5.9, 466.16, 2.0, 0.20],
-        [6.8, 440.00, 2.0, 0.17],
-        [7.8, 349.23, 1.8, 0.18],
-        [9.7, 311.13, 2.2, 0.20],
-        [10.8, 293.66, 2.0, 0.18],
-        [11.7, 523.25, 2.1, 0.18],
-        [12.7, 466.16, 2.0, 0.19],
-        [14.6, 440.00, 2.2, 0.20],
-        [15.6, 392.00, 2.0, 0.17],
-        [16.5, 349.23, 2.0, 0.17],
-        [17.5, 329.63, 2.1, 0.18],
-        [18.5, 293.66, 1.9, 0.17]
+        [0.25, 293.66, 2.0, 0.21], [1.1, 349.23, 1.8, 0.17], [1.95, 311.13, 2.1, 0.20],
+        [2.9, 293.66, 2.0, 0.17], [3.8, 440.00, 1.9, 0.16], [5.0, 392.00, 2.0, 0.19],
+        [5.9, 466.16, 2.0, 0.20], [6.8, 440.00, 2.0, 0.17], [7.8, 349.23, 1.8, 0.18],
+        [9.7, 311.13, 2.2, 0.20], [10.8, 293.66, 2.0, 0.18], [11.7, 523.25, 2.1, 0.18],
+        [12.7, 466.16, 2.0, 0.19], [14.6, 440.00, 2.2, 0.20], [15.6, 392.00, 2.0, 0.17],
+        [16.5, 349.23, 2.0, 0.17], [17.5, 329.63, 2.1, 0.18], [18.5, 293.66, 1.9, 0.17]
       ];
       melody.forEach(([t, f, d, a]) => addPluck(buf, t, f, d, a));
-
       addBell(buf, 0.1, 146.83, 3.4, 0.09);
       addBell(buf, 10.0, 130.81, 3.2, 0.075);
-
       addEcho(buf, 0.34, 0.27);
       normalize(buf, 0.80);
       return URL.createObjectURL(encodeWav(buf));
     }
 
-    // Тема внутри книги: глубже, тревожнее, с пульсом расследования
     function buildStoryBgm() {
       const dur = 20;
       const buf = new Float32Array(Math.floor(dur * SR));
-
       const chords = [
-        { t: 0.0, d: 5.0, freqs: [73.42, 146.83, 185.00, 220.00, 293.66] }, // Dm(add9)/Bb
-        { t: 4.4, d: 5.0, freqs: [69.30, 138.59, 174.61, 207.65, 261.63] }, // C#dim/Dm tension
-        { t: 8.8, d: 5.0, freqs: [65.41, 130.81, 164.81, 196.00, 246.94] }, // C/E tension
-        { t: 13.2, d: 6.4, freqs: [73.42, 146.83, 174.61, 207.65, 277.18] } // Dm b6
+        { t: 0.0, d: 5.0, freqs: [73.42, 146.83, 185.00, 220.00, 293.66] },
+        { t: 4.4, d: 5.0, freqs: [69.30, 138.59, 174.61, 207.65, 261.63] },
+        { t: 8.8, d: 5.0, freqs: [65.41, 130.81, 164.81, 196.00, 246.94] },
+        { t: 13.2, d: 6.4, freqs: [73.42, 146.83, 174.61, 207.65, 277.18] }
       ];
-      chords.forEach(ch => {
-        ch.freqs.forEach((f, idx) => addPad(buf, ch.t, ch.d, f, idx === 0 ? 0.10 : 0.058));
-      });
-
-      // Низкий пульс (сердцебиение) каждые ~2.2 сек
+      chords.forEach(ch => ch.freqs.forEach((f, idx) => addPad(buf, ch.t, ch.d, f, idx === 0 ? 0.10 : 0.058)));
       for (let t = 0.4; t < dur - 1; t += 2.2) {
         addLowPulse(buf, t, 55, 0.9, 0.16);
         addLowPulse(buf, t + 0.28, 49, 0.8, 0.11);
       }
-
-      // Разреженная тревожная мелодия
       const melody = [
-        [0.5, 293.66, 2.2, 0.19],
-        [1.6, 311.13, 2.0, 0.18],
-        [2.7, 293.66, 2.0, 0.16],
-        [4.6, 440.00, 2.1, 0.18],
-        [5.8, 415.30, 2.0, 0.17],
-        [7.0, 392.00, 2.0, 0.16],
-        [9.0, 349.23, 2.0, 0.19],
-        [10.1, 329.63, 2.1, 0.18],
-        [11.3, 311.13, 2.0, 0.17],
-        [13.5, 587.33, 2.0, 0.18],
-        [14.6, 523.25, 2.0, 0.17],
-        [15.8, 466.16, 2.2, 0.19],
-        [17.0, 440.00, 2.0, 0.16],
-        [18.2, 349.23, 1.8, 0.16]
+        [0.5, 293.66, 2.2, 0.19], [1.6, 311.13, 2.0, 0.18], [2.7, 293.66, 2.0, 0.16],
+        [4.6, 440.00, 2.1, 0.18], [5.8, 415.30, 2.0, 0.17], [7.0, 392.00, 2.0, 0.16],
+        [9.0, 349.23, 2.0, 0.19], [10.1, 329.63, 2.1, 0.18], [11.3, 311.13, 2.0, 0.17],
+        [13.5, 587.33, 2.0, 0.18], [14.6, 523.25, 2.0, 0.17], [15.8, 466.16, 2.2, 0.19],
+        [17.0, 440.00, 2.0, 0.16], [18.2, 349.23, 1.8, 0.16]
       ];
       melody.forEach(([t, f, d, a]) => addPluck(buf, t, f, d, a));
-
       addBell(buf, 0.2, 146.83, 3.2, 0.08);
       addEcho(buf, 0.36, 0.30);
       normalize(buf, 0.82);
@@ -733,8 +1003,7 @@
         for (let i = 0; i < buf.length; i++) {
           const t = i / SR;
           const env = Math.exp(-t * 6);
-          const thud = Math.sin(2 * Math.PI * (85 - 35 * t) * t) * 0.75;
-          buf[i] = thud * env * 0.75;
+          buf[i] = Math.sin(2 * Math.PI * (85 - 35 * t) * t) * env * 0.75;
         }
         return URL.createObjectURL(encodeWav(buf));
       }
@@ -743,8 +1012,7 @@
         addPad(buf, 0.0, 3.0, 73.42, 0.15);
         addPad(buf, 0.0, 3.0, 146.83, 0.13);
         addPad(buf, 0.0, 3.0, 220.0, 0.09);
-        const arp = [293.66, 329.63, 349.23, 440.0, 587.33];
-        arp.forEach((f, i) => addPluck(buf, 0.12 + i * 0.17, f, 1.5, 0.23));
+        [293.66, 329.63, 349.23, 440.0, 587.33].forEach((f, i) => addPluck(buf, 0.12 + i * 0.17, f, 1.5, 0.23));
         addBell(buf, 0.6, 146.83, 2.4, 0.14);
         addEcho(buf, 0.3, 0.28);
         normalize(buf, 0.82);
@@ -757,39 +1025,20 @@
       if (assetsReady) return;
       assetsReady = true;
       try {
-        shelfUrl = buildShelfBgm();
-        storyUrl = buildStoryBgm();
-
-        shelfBgm = new Audio(shelfUrl);
-        shelfBgm.loop = true;
-        shelfBgm.playsInline = true;
-        shelfBgm.preload = 'auto';
-        shelfBgm.volume = 0;
-
-        storyBgm = new Audio(storyUrl);
-        storyBgm.loop = true;
-        storyBgm.playsInline = true;
-        storyBgm.preload = 'auto';
-        storyBgm.volume = 0;
-
+        shelfBgm = new Audio(buildShelfBgm());
+        shelfBgm.loop = true; shelfBgm.playsInline = true; shelfBgm.preload = 'auto'; shelfBgm.volume = 0;
+        storyBgm = new Audio(buildStoryBgm());
+        storyBgm.loop = true; storyBgm.playsInline = true; storyBgm.preload = 'auto'; storyBgm.volume = 0;
         ['click', 'page', 'clue', 'bell', 'trap', 'intro'].forEach(k => {
-          const url = buildSfx(k);
-          if (url) {
-            sfxUrls[k] = url;
-            const a = new Audio(url);
-            a.playsInline = true;
-            a.preload = 'auto';
-            sfxEls[k] = a;
-          }
+          const u = buildSfx(k);
+          if (u) sfxUrls[k] = u;
         });
-      } catch (e) {
-        console.warn('Audio init error:', e);
-      }
+      } catch (e) {}
     }
 
-    function fadeTo(el, targetVol, ms = 900) {
+    function fadeTo(el, targetVol, ms = 800) {
       if (!el) return;
-      const steps = 18;
+      const steps = 16;
       const startVol = el.volume;
       const diff = targetVol - startVol;
       let step = 0;
@@ -805,19 +1054,14 @@
       currentMode = mode;
       if (!assetsReady) initAssets();
       if (!enabled) return;
-
       if (mode === 'shelf') {
-        if (storyBgm) fadeTo(storyBgm, 0, 600);
-        setTimeout(() => { if (currentMode === 'shelf' && storyBgm) storyBgm.pause(); }, 700);
-        if (shelfBgm) {
-          shelfBgm.play().then(() => fadeTo(shelfBgm, 0.58, 900)).catch(() => {});
-        }
+        if (storyBgm) fadeTo(storyBgm, 0, 550);
+        setTimeout(() => { if (currentMode === 'shelf' && storyBgm) storyBgm.pause(); }, 650);
+        if (shelfBgm) shelfBgm.play().then(() => fadeTo(shelfBgm, 0.56, 850)).catch(() => {});
       } else {
-        if (shelfBgm) fadeTo(shelfBgm, 0, 600);
-        setTimeout(() => { if (currentMode === 'story' && shelfBgm) shelfBgm.pause(); }, 700);
-        if (storyBgm) {
-          storyBgm.play().then(() => fadeTo(storyBgm, 0.58, 900)).catch(() => {});
-        }
+        if (shelfBgm) fadeTo(shelfBgm, 0, 550);
+        setTimeout(() => { if (currentMode === 'story' && shelfBgm) shelfBgm.pause(); }, 650);
+        if (storyBgm) storyBgm.play().then(() => fadeTo(storyBgm, 0.56, 850)).catch(() => {});
       }
     }
 
@@ -840,22 +1084,19 @@
       try {
         const a = new Audio(url);
         a.playsInline = true;
-        a.volume = type === 'click' ? 0.5 : 0.72;
+        a.volume = type === 'click' ? 0.48 : 0.72;
         a.play().catch(() => {});
       } catch (e) {}
     }
 
     function setEnabled(val) {
       enabled = val;
-      if (val) {
-        unlock();
-        setMode(currentMode);
-      } else {
+      if (val) { unlock(); setMode(currentMode); }
+      else {
         if (shelfBgm) shelfBgm.pause();
         if (storyBgm) storyBgm.pause();
       }
     }
-
     function isEnabled() { return enabled; }
 
     return { initAssets, unlock, playSfx, setEnabled, isEnabled, setMode };
@@ -875,15 +1116,43 @@
     haptic();
   };
 
-  // ===== Состояние =====
-  const DEFAULT_BRANCHES = { khartsmen: false, grigory: false, soranzo: false };
-
+  // ===== Улики и досье =====
   const CLUES = {
     WAX: 'Воск на изломе и надрезанное звено цепи',
     SEAL: 'Печать с императорским вензелем',
     FAKE: 'Подделка: слишком свежий пергамент',
-    GLOVE: 'След тяжёлой перчатки'
+    GLOVE: 'След тяжёлой перчатки',
+    CIPHER: 'Записка с шифром на латыни и греческом',
+    WITNESS: 'Слова сторожа у Золотых ворот'
   };
+
+  const CLUE_DETAILS = {
+    [CLUES.WAX]: 'Воск ещё мягкий на изломе — его размяли не больше часа назад. Звено цепи перерезано тонким выверенным лезвием. На полу под пюпитром найдена печать.',
+    [CLUES.SEAL]: 'Восковая печать с фрагментом императорского вензеля Палеологов. Такие печати хранятся в канцелярии василевса или у доверенных лиц из дворца.',
+    [CLUES.FAKE]: 'Кодекс из тайника Григория — умелая подделка: пергамент слишком белый, чернила не успели выцвести, а буква «фита» выведена слишком ровно.',
+    [CLUES.GLOVE]: 'Широкая перчатка с двойным швом и тяжёлой кожей. След на пюпитре совпадает с ней. Такие носят не писцы и не монахи, а дворцовая стража или гонец.',
+    [CLUES.CIPHER]: 'Обрывок записки, найденный у людей Соранцо: «...ad portam auream... ante auroram...» — кто-то из своих готовил вынос рукописи к Золотым воротам до рассвета.',
+    [CLUES.WITNESS]: 'Старый сторож у замурованных Золотых ворот видел в полночь человека в плаще с императорским перстнем, который прошёл в малый храм с тяжёлым свёртком.'
+  };
+
+  const modal = document.getElementById('modal');
+  const modalBody = document.getElementById('modal-body');
+  document.getElementById('modal-close').onclick = () => modal.classList.remove('open');
+  modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+
+  document.getElementById('clue-bar').onclick = () => {
+    if (!state.clues.length) return;
+    haptic();
+    AudioEngine.playSfx('page');
+    modalBody.innerHTML = state.clues.map(c => {
+      const desc = CLUE_DETAILS[c] || 'Важная находка, проливающая свет на кражу.';
+      return `<div class="clue-item"><b>${c}</b><span>${desc}</span></div>`;
+    }).join('');
+    modal.classList.add('open');
+  };
+
+  // ===== Состояние =====
+  const DEFAULT_BRANCHES = { khartsmen: false, grigory: false, soranzo: false, gate: false };
 
   const state = {
     view: 'shelf',
@@ -901,7 +1170,7 @@
       scene: state.scene,
       clues: state.clues,
       branchesDone: state.branchesDone,
-      history: state.history.slice(-15),
+      history: state.history.slice(-18),
       hasStarted: state.hasStarted,
       updatedAt: state.updatedAt || Date.now()
     };
@@ -914,15 +1183,13 @@
     if (data.branchesDone && typeof data.branchesDone === 'object') {
       state.branchesDone = { ...DEFAULT_BRANCHES, ...data.branchesDone };
     }
-    if (Array.isArray(data.history)) state.history = data.history.slice(-15);
+    if (Array.isArray(data.history)) state.history = data.history.slice(-18);
     state.hasStarted = Boolean(data.hasStarted || (data.scene && data.scene !== 's0_prologue' && data.scene !== 'shelf'));
     state.updatedAt = Number(data.updatedAt) || Date.now();
   }
 
   // ===== Сохранение / загрузка =====
-  function saveLocal() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize())); } catch (e) {}
-  }
+  function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize())); } catch (e) {} }
   function loadLocal() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -930,12 +1197,9 @@
     } catch (e) {}
     return null;
   }
-
   function saveTgCloud() {
     try {
-      if (tg?.CloudStorage?.setItem) {
-        tg.CloudStorage.setItem(TG_CLOUD_KEY, JSON.stringify(serialize()), () => {});
-      }
+      if (tg?.CloudStorage?.setItem) tg.CloudStorage.setItem(TG_CLOUD_KEY, JSON.stringify(serialize()), () => {});
     } catch (e) {}
   }
   function loadTgCloud() {
@@ -949,12 +1213,8 @@
       } catch (e) { resolve(null); }
     });
   }
-
-  function withTimeout(promise, ms = 2500) {
-    return Promise.race([
-      promise,
-      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
-    ]);
+  function withTimeout(promise, ms = 2400) {
+    return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
   }
 
   async function saveCloud() {
@@ -995,7 +1255,6 @@
     const candidates = [];
     const tgData = await loadTgCloud();
     if (tgData) candidates.push(tgData);
-
     if (supabaseClient) {
       try {
         const res = await withTimeout(
@@ -1023,7 +1282,7 @@
     shelf: {
       title: 'Скрипторий · Полка хроник',
       shelf: true,
-      textDynamic: () => 'Архив интерактивных исторических детективов.\n\nВыбери манускрипт на полке:',
+      textDynamic: () => 'Тишина архива хранит шёпот веков.\n\nВыбери манускрипт на полке:',
       dynamicChoices: () => {
         const saved = loadLocal();
         const sceneSaved = saved?.scene && saved.scene !== 's0_prologue';
@@ -1036,7 +1295,7 @@
             gold: true
           },
           {
-            text: '📕 Следующая хроника — в работе (Глава II)',
+            text: '📕 Следующая хроника — «Печать Палеолога» (в работе)',
             next: 'soon_book',
             subtle: true
           }
@@ -1053,9 +1312,9 @@
     },
 
     soon_book: {
-      title: 'Следующая хроника · В переписывании',
+      title: 'Глава II · Печать Палеолога',
       shelf: true,
-      text: 'Следующий манускрипт ещё переписывают в скриптории.\n\nОн появится на полке позже — следи за обновлениями.',
+      text: 'Следующий манускрипт ещё переписывают при свечах в глубине скриптория.\n\nНовая хроника откроется на полке позже — следи за обновлениями.',
       choices: [
         { text: '← Назад на полку хроник', next: 'shelf', subtle: true }
       ]
@@ -1064,94 +1323,137 @@
     s0_prologue: {
       title: 'Пролог · Константинополь, 27 мая 1453',
       emotion: 'calm',
-      text: `Ты — Феодор Метохит, чиновник императорской библиотеки. Двадцать лет ты провёл над пергаментами: разбирал почерки, датировал чернила, находил подделки там, где другие видели святыню.
+      text: `Ты — Феодор Метохит, чиновник императорской библиотеки. Двадцать лет ты провёл над пергаментами: разбирал почерки, датировал чернила, отличал подлинник от подделки там, где другие видели лишь святыню.
 
-За стенами города — пушки Мехмеда. Ты не воин. Твоё оружие — умение читать между строк.
+За стенами города третий месяц стоят пушки Мехмеда. По ночам от Золотого Рога тянет гарью и сыростью, а в Святой Софии всё реже звонят колокола — в храме давно не хватает звонарей. Ты не воин. Твоё оружие — внимательный взгляд и умение читать между строк.
 
-Вчера в скрипторий Святой Софии принесли «Кодекс Анемас» — манускрипт, в котором, по преданию, описан подземный ход под Золотыми воротами и пророчество о том, кто войдёт в город через них. Император Константин XI приказал охранять кодекс как зеницу ока.
+Вчера под вечер в скрипторий принесли «Кодекс Анемас» — позднеантичный манускрипт, который веками прятали в тайниках патриаршей библиотеки. В нём описаны подземный ход под Золотыми воротами и пророчество: «Кто войдёт в Царьград через Золотые врата, тот удержит город».
 
-Сегодня утром ты приходишь в скрипторий и видишь: цепи перерезаны, пюпитр пуст. Кодекса нет.`,
+Император Константин XI приказал приковать кодекс цепями к пюпитру и охранять как зеницу ока. А уже сегодня, на рассвете 28 мая, ты переступаешь порог скриптория и застываешь на месте.
+
+Цепи перерезаны. Пюпитр пуст. Кодекса нет.`,
       choices: [
-        { text: 'Начать расследование', next: 's1_discovery', sfx: 'page' }
+        { text: 'Осмотреть место преступления', next: 's1_discovery', sfx: 'page' }
       ]
     },
 
     s1_discovery: {
       title: 'Скрипторий Святой Софии · Утро 28 мая',
       emotion: 'suspicious',
-      text: `На пюпитре остались вмятины от цепей. Цепи перерезаны — не грубо, а с каким-то странным изяществом, будто вор знал, где именно звено слабее.
+      text: `Ты подходишь к массивному дубовому пюпитру. Железные цепи, которыми вчера приковали рукопись, лежат на полу. Их перерезали — не топором и не грубой пилой, а тонким клинком, с холодным расчётом: удар пришёлся точно по одному звену.
 
-Ты наклонился ближе. Запах воска — тонкий, сладковатый, не похожий на свечи скриптория. И след на полированном дереве: широкая полоса, будто кто-то опёрся тяжёлой перчаткой.
+Свечной огарок давно погас, но воздух в скриптории хранит чужой запах. Ты наклоняешься ниже: сладковатый воск, смешанный с кожей и дорогим благовонием, каким пользуются во дворце, а не в монашеских кельях.
 
-За спиной послышались шаги. В дверном проёме замерли трое: переписчик Иоанн Хартсмен, монах-исихаст Григорий и венецианский купец Марко Соранцо.`,
+На полированном дереве пюпитра остался широкий тёмный след. Ты проводишь по нему пальцами — будто кто-то тяжёлый опирался ладонью в широкой перчатке с двойным швом.
+
+В глубине каменной арки за колонной на миг отделяется от стены тёмная фигура в капюшоне. В её руках дрожит крошечная свеча. Ты делаешь шаг — и фигура растворяется в сумраке галереи. А за спиной уже слышны шаги: в дверном проёме замерли трое.`,
       choices: [
-        { text: 'Осмотреть цепи и пюпитр', next: 's1_examine' },
-        { text: 'Вспомнить пророчество о Золотых воротах', next: 's1_lore' },
-        { text: 'Сразу перейти к допросу', next: 's2_hub' }
+        { text: 'Тщательно осмотреть цепи, воск и пол', next: 's1_examine' },
+        { text: 'Вспомнить всё, что известно о пророчестве', next: 's1_lore' },
+        { text: 'Окликнуть троих и сразу начать допрос', next: 's2_hub' }
       ]
     },
 
     s1_examine: {
-      title: 'Улика · Пюпитр и цепи',
+      title: 'Улика · Воск и надрезанная цепь',
       emotion: 'suspicious',
-      text: `Воск ещё мягкий на изломе — его размяли не больше часа назад. След перчатки широкий, с двойным швом: такие не носят переписчики и монахи.
+      text: `Воск на изломе ещё мягкий — его размяли не больше часа назад. Значит, кодекс вынесли под самым носом у стражи, перед рассветом.
 
-На полу под пюпитром — крошечная восковая печать. Ты поднял её к свету. На обратной стороне — фрагмент вензеля. Слишком знакомого для простого вора.`,
+Ты осматриваешь пол под пюпитром. В щели между плитами застрял крошечный комок сургуча. Ты осторожно выковыриваешь его лезвием для пергамента и подносишь к окну.
+
+На обратной стороне — оттиск. Не герб переписчика и не печать купеческой гильдии. Фрагмент императорского вензеля Палеологов.`,
       choices: [
-        { text: 'Спрятать печать и перейти к допросу', next: 's2_hub', addClue: CLUES.WAX, sfx: 'clue' },
-        { text: 'Вернуться к осмотру', next: 's1_discovery', subtle: true }
+        { text: 'Спрятать находку и идти к подозреваемым', next: 's2_hub', addClue: CLUES.WAX, sfx: 'clue' },
+        { text: 'Вернуться к осмотру скриптория', next: 's1_discovery', subtle: true }
       ]
     },
 
     s1_lore: {
-      title: 'Предание · Кодекс Анемас',
+      title: 'Предание · Золотые ворота',
       emotion: 'calm',
-      text: `Ты вспоминаешь строки, что ходили среди библиотекарей: «Кто войдёт в Царьград через Золотые ворота, тот удержит город».
+      text: `Ты перебираешь в памяти старые хроники. Золотые ворота на юго-западе стен замурованы уже несколько столетий — по преданию, после того как через них в город вошёл латинский император.
 
-Под Золотыми воротами, в темнице Анемас, по преданию, был подземный ход. Кодекс описывал его и пророчество. Одни считали это оружием, другие — ловушкой для осаждённых: ведь Золотые ворота замурованы уже столетия.
+Но в «Кодексе Анемас» говорится о другом: о подземном ходе, что ведёт из темницы Анемас под самые ворота. И о пророчестве, будто бы сам город устоит, если защитники услышат древнее слово.
 
-Если кодекс понадобился кому-то в эту ночь, то не грабителю. Кому-то, кто верит в пророчество до последнего.`,
+Одни библиотекари смеялись над этим, считая кодекс красивой сказкой. Другие шептались, что текст меняли в поздние века — слишком уж точно он ложился на нынешнюю осаду.
+
+Если рукопись исчезла именно этой ночью, значит, вор верит в пророчество до последнего. Или хочет, чтобы в него поверили другие.`,
       choices: [
         { text: 'Вернуться к пюпитру', next: 's1_discovery', subtle: true },
-        { text: 'Перейти к подозреваемым', next: 's2_hub' }
+        { text: 'Перейти к допросу троих', next: 's2_hub' }
       ]
     },
 
     s2_hub: {
-      title: 'Расследование · Кто украл кодекс?',
+      title: 'Расследование · Трое у порога',
       emotion: 'suspicious',
       textDynamic: () => {
-        const lines = ['Ты стоишь в центре скриптория. Трое подозреваемых ждут. У тебя есть время до утра.'];
+        const lines = [
+          'В скриптории трое. У тебя есть время до вечерней молитвы, пока дворцовая стража не закрыла ворота квартала.',
+          '1) Иоанн Хартсмен — старый переписчик, чьи пальцы знают каждую строку кодекса наизусть.',
+          '2) Монах-исихаст Григорий — проповедует, что падение города есть кара за унию с латинянами.',
+          '3) Марко Соранцо — венецианский купец, чьи корабли стоят в бухте, а люди слишком часто заходят в библиотеку за пергаментом.'
+        ];
         const done = [];
-        if (state.branchesDone.khartsmen) done.push('Хартсмен опрошен');
-        if (state.branchesDone.grigory) done.push('Тайник Григория проверен');
-        if (state.branchesDone.soranzo) done.push('След Соранцо прослежен');
-        if (done.length) lines.push('\nПроверено: ' + done.join(' · '));
-        lines.push('\nК кому пойдёшь? (Собери три ключевые улики, чтобы открыть истинный финал.)');
+        if (state.branchesDone.khartsmen) done.push('Хартсмен');
+        if (state.branchesDone.grigory) done.push('Григорий');
+        if (state.branchesDone.soranzo) done.push('Соранцо');
+        if (state.branchesDone.gate) done.push('Золотые ворота');
+        if (done.length) lines.push('\nУже проверено: ' + done.join(' · '));
+        lines.push('\nКуда направишься? (Нажми на полосу улик ниже, чтобы открыть архив досье.)');
         return lines.join('\n');
       },
       dynamicChoices: () => {
         const choices = [];
-        if (!state.branchesDone.khartsmen) choices.push({ text: 'Пойти к переписчику Иоанну Хартсмену', next: 'a1_khartsmen' });
-        if (!state.branchesDone.grigory) choices.push({ text: 'Пойти к монаху Григорию', next: 'b1_grigory' });
-        if (!state.branchesDone.soranzo) choices.push({ text: 'Пойти к венецианцу Марко Соранцо', next: 'c1_soranzo' });
-        choices.push({ text: 'Сопоставить всё, что уже известно', next: 'd1_review', gold: state.clues.length >= 3 });
+        if (!state.branchesDone.khartsmen) choices.push({ text: 'Обыскать каморку переписчика Хартсмена', next: 'a1_khartsmen' });
+        if (!state.branchesDone.grigory) choices.push({ text: 'Пойти к монаху Григорию и в его келью', next: 'b1_grigory' });
+        if (!state.branchesDone.soranzo) choices.push({ text: 'Наведаться к венецианцу Марко Соранцо', next: 'c1_soranzo' });
+        if (!state.branchesDone.gate && state.branchesDone.khartsmen && state.branchesDone.soranzo) {
+          choices.push({ text: 'Сходить к Золотым воротам и расспросить сторожа', next: 'g1_gate', gold: true });
+        }
+        choices.push({ text: 'Сопоставить всё собранное на столе', next: 'd1_review', gold: state.clues.length >= 4 });
         choices.push({ text: '← На полку хроник', next: 'shelf', subtle: true });
         return choices;
       }
     },
 
     a1_khartsmen: {
-      title: 'Переписчик · Иоанн Хартсмен',
+      title: 'Ветка I · Переписчик Иоанн Хартсмен',
       emotion: 'suspicious',
-      text: `Хартсмен сидит у стены, сжимая ключи. Его пальцы знают каждую строку кодекса наизусть — он переписывал его трижды.
+      text: `Хартсмен ждёт у стены, нервно перебирая связку ключей. Он проработал в скриптории сорок лет, и в его почерке ты узнаёшь руку, которой переписаны половина здешних хроник.
 
-«Я ушёл в полночь, — говорит он, не поднимая глаз. — Свечи в скриптории уже погасли. Я слышал только шаги в коридоре».
+«Я ушёл в полночь, — говорит он, глядя в пол. — Свечи уже догорали. Я слышал только шаги в коридоре, тяжёлые, будто в сапогах со шпорами».
 
-Ты замечаешь, что он смотрит не на тебя, а на дверь в подземелье.`,
+Когда он поднимает глаза, взгляд его на секунду задерживается на узкой двери, ведущей вниз, к старой темнице Анемас.`,
       choices: [
-        { text: 'Поверить и попросить проводить в подземелье', next: 'a2_trust_khartsmen' },
-        { text: 'Надавить: «Ты знаешь больше, чем говоришь»', next: 'a2_pressure_khartsmen' }
+        { text: 'Осмотреть его пюпитр и листы правки', next: 'a1b_papers' },
+        { text: 'Попросить проводить тебя в подземелье Анемас', next: 'a2_trust_khartsmen' },
+        { text: 'Надавить: «Ты видел вора, но боишься сказать»', next: 'a2_pressure_khartsmen' }
+      ]
+    },
+
+    a1b_papers: {
+      title: 'Листы правки Хартсмена',
+      emotion: 'suspicious',
+      text: `На его столе — черновые листы: переписчик сверял повреждённые места «Кодекса Анемас» с более поздними списками.
+
+Ты замечаешь на полях свежую помету красными чернилами: «Страница с печатью вырезана ещё при Михаиле VIII?..» Чернила смазаны — Хартсмен писал это сегодня ночью, уже после кражи.
+
+«Я лишь хотел проверить подлинность, — бормочет он. — Но в полночь в скрипторий вошёл человек в тяжёлом плаще. Я спрятался за стеллажом. Он забрал рукопись и ушёл вниз, к подземелью. Я не видел лица — только перчатку и перстень на пальце».`,
+      choices: [
+        { text: 'Спросить, почему он не поднял тревогу', next: 'a1c_fear' },
+        { text: 'Попросить проводить в подземелье Анемас', next: 'a2_trust_khartsmen' }
+      ]
+    },
+
+    a1c_fear: {
+      title: 'Страх переписчика',
+      emotion: 'scared',
+      text: `«Потому что за такие слова в осаждённом городе вешают без суда», — тихо отвечает Хартсмен. Его пальцы дрожат.
+
+Он признаётся: человек в плаще пригрозил ему, что если переписчик расскажет о ночном госте, его обвинят в измене и выбросят со стены. Но Хартсмен вытащил из-под пюпитра оброненную тем человеком вещь — восковую печать.`,
+      choices: [
+        { text: 'Забрать печать и отпустить Хартсмена', next: 'a2_pressure_khartsmen', addClue: CLUES.SEAL, markBranch: 'khartsmen', sfx: 'clue' }
       ]
     },
 
@@ -1159,174 +1461,305 @@
       title: 'Подземелье Анемас',
       emotion: 'scared',
       sfxOnEnter: 'trap',
-      text: `Хартсмен ведёт тебя вниз по узкой лестнице. В конце коридора — тупик с тяжёлой дверью.
+      text: `Хартсмен берёт фонарь и ведёт тебя по узкой каменной лестнице вниз. Воздух здесь холодный, пахнет плесенью и старой известью.
 
-«Здесь был тайник», — шепчет он. Но когда ты делаешь шаг вперёд, дверь за спиной с грохотом захлопывается. Замок щёлкает снаружи.
+В конце коридора — тупик с тяжёлой железной дверью. «Здесь был тайник», — шепчет переписчик и толкает створку. Но едва ты делаешь шаг внутрь, дверь за спиной с грохотом захлопывается. Снаружи щёлкает засов.
 
-Ты остаёшься в темноте. Кодекс тем временем переправляют через Босфор.`,
+Ты остаёшься в темноте. Значит, Хартсмен либо сам участвовал в заговоре, либо его использовали как приманку. Пока ты стучишь в железо, настоящую рукопись уже уносят через Босфор.`,
       choices: [
-        { text: 'Ложный финал «В подземелье» · Вернуться к другим версиям', next: 's2_hub' }
+        { text: 'Ложный финал «В подземелье» · Вернуться и проверить иначе', next: 'a1_khartsmen', subtle: true }
       ]
     },
 
     a2_pressure_khartsmen: {
-      title: 'Хартсмен сдаётся',
+      title: 'Печать с вензелем',
       emotion: 'scared',
-      text: `Ты наступаешь. Хартсмен опускает глаза, потом достаёт из-за пазухи восковую печать.
+      text: `Ты наступаешь, и Хартсмен сдаётся. Он протягивает тебе восковую печать с фрагментом императорского вензеля.
 
-«Я не крал кодекс, — шепчет он. — Я нашёл это у пюпитра. Но кто-то приказал мне молчать. Кто-то из дворца».
+«Я не крал кодекс! — шепчет он. — Я лишь переписывал его вчера вечером. А в полночь пришёл человек из дворца, перерезал цепи и унёс рукопись. Я побоялся кричать».
 
-Ты забираешь печать. На ней — фрагмент императорского вензеля.`,
+Ты забираешь печать. На ней отчётливо виден фрагмент монограммы Палеологов. След ведёт не к монахам и не к купцам, а в самое сердце императорского дворца.`,
       choices: [
         { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: CLUES.SEAL, markBranch: 'khartsmen', sfx: 'clue' }
       ]
     },
 
     b1_grigory: {
-      title: 'Монах-исихаст · Григорий',
+      title: 'Ветка II · Монах-исихаст Григорий',
       emotion: 'suspicious',
-      text: `Григорий стоит у алтаря и шепчет молитву. Он уверен: кодекс — «латинская ересь», и его надо уничтожить.
+      text: `Григорий стоит в боковом приделе Святой Софии, перед потемневшей иконой. Его губы беззвучно шевелятся в молитве, а сухие пальцы сжимают чётки из тёмного дерева.
 
-«Ты ищешь в книгах то, что давно потеряно в душе», — говорит он, не оборачиваясь.
+«Ты ищешь вора среди книг, Метохит, — говорит он, не оборачиваясь. — А вор сидит в самом городе, который продал веру латинянам. Кодекс Анемас — ложная надежда. Его нужно было сжечь ещё вчера».
 
-В его келье под алтарём замечаешь свежий след на каменном полу.`,
+Когда он всё же поворачивается, ты замечаешь на его подоле свежие пятна воска и каменной пыли, а в келье за его спиной — свежий след на полу у алтаря.`,
       choices: [
-        { text: 'Поверить и попросить показать тайник', next: 'b2_trust_grigory' },
-        { text: 'Обыскать тайник под алтарём самостоятельно', next: 'b2_search_grigory' }
+        { text: 'Спросить прямо, зачем он прятал кодекс под алтарём', next: 'b2_search_grigory' },
+        { text: 'Сделать вид, что доверяешь ему, и попросить показать тайник', next: 'b2_trust_grigory' }
       ]
     },
 
     b2_trust_grigory: {
       title: 'Тайник под алтарём',
       emotion: 'scared',
-      text: `Григорий отводит тебя в боковую нишу и достаёт из тайника тяжёлый кодекс.
+      text: `Григорий медленно кивает, словно принимая тебя за союзника, и ведёт в тёмную нишу за алтарём. Он отодвигает каменную плиту и достаёт тяжёлый свёрток в коже — «Кодекс Анемас».
 
-Ты открываешь его — но что-то не так. Пергамент слишком белый, а чернила ещё не успели выцвести. Это подделка.
+Ты раскрываешь переплёт. Внешне всё совпадает: тот же шрифт, та же печать. Но пальцы палеографа чувствуют подвох: пергамент слишком белый и хрусткий, а чернила не успели впитаться в волокна.
 
-Григорий исчезает в темноте коридора. Ты слышишь, как настоящий кодекс уже уносят.`,
+Это искусная подделка. Пока ты разглядываешь страницы, Григорий гасит свечу и исчезает в темноте галереи. Настоящую рукопись уносят в другом конце города.`,
       choices: [
-        { text: 'Ложный финал «Подделка» · Вернуться к другим версиям', next: 's2_hub' }
+        { text: 'Ложный финал «Подделка» · Вернуться и проверить иначе', next: 'b1_grigory', subtle: true }
       ]
     },
 
     b2_search_grigory: {
-      title: 'Палеографический анализ',
+      title: 'Тайник под алтарём · Осмотр',
       emotion: 'suspicious',
-      text: `Ты достаёшь из тайника кодекс и подносишь к свече. Опыт палеографа подсказывает: здесь что-то не так.
+      text: `Ты отстраняешь монаха и сам отодвигаешь плиту в полу. Под ней действительно лежит тяжёлый манускрипт в потёртом переплёте.
 
-Что именно выдаёт подделку?`,
+Ты выносишь его к свече. Что-то здесь не так. Ты раскрываешь страницу с выходными данными и подносишь ближе к пламени.`,
       choices: [
-        { text: 'Буква «фита» написана слишком ровно — это не XIV век', next: 'b3_wrong_analysis' },
-        { text: 'Пергамент слишком белый, а чернила слишком свежие', next: 'b3_right_analysis', addClue: CLUES.FAKE, markBranch: 'grigory', sfx: 'clue' },
-        { text: 'Переплёт слишком тяжёлый для такого объёма', next: 'b3_wrong_analysis' }
+        { text: 'Буква «фита» слишком ровная, а пергамент слишком белый — это подделка', next: 'b3_right_analysis', addClue: CLUES.FAKE, markBranch: 'grigory', sfx: 'clue' },
+        { text: 'Переплёт слишком лёгкий — из него вынули половину листов', next: 'b3_wrong_analysis' },
+        { text: 'Красная закладка пришита не той нитью', next: 'b3_wrong_analysis' }
       ]
     },
 
     b3_wrong_analysis: {
-      title: 'Ошибка',
+      title: 'Ошибка анализа',
       emotion: 'scared',
-      text: `Ты отвлекаешься на мелочь. Пока ты рассматриваешь буквы, Григорий выхватывает кодекс и исчезает в сумраке.
+      text: `Ты хватаешься за мелочь. Пока ты сомневаешься, Григорий выбивает книгу из рук, и в суматохе оба теряете её в тёмном приделе.
 
-Ты упустил и подделку, и настоящего вора.`,
+Подделка исчезла, а вместе с ней — шанс понять, кто и зачем пытался пустить следствие по ложному пути.`,
       choices: [
         { text: 'Вернуться в скрипторий', next: 's2_hub' }
       ]
     },
 
     b3_right_analysis: {
-      title: 'Улика · Подделка',
+      title: 'Улика · Подделка под алтарём',
       emotion: 'suspicious',
-      text: `Ты прав: пергамент новый, чернила не выцвели. Это подделка, созданная, чтобы отвлечь внимание.
+      text: `Ты прав: пергамент явно новый, пропитанный чаем и дубовой корой для старины, а буквы выведены слишком ровно, без дыхания живой руки.
 
-Григорий понимает, что раскрыт, и опускает руки. «Я лишь хотел защитить город от лжи», — говорит он. У тебя в руках доказательство подлога.`,
+Григорий опускает голову. «Я знал, что настоящий кодекс исчез ночью, — признаётся он. — Но боялся, что народ бросится искать чудо и забудет про стены. Я подложил список, чтобы отвлечь тебя и выиграть время для молитвы».
+
+Значит, Григорий не вор. Он лишь отвлекал внимание — а настоящий похититель действовал в другом месте.`,
       choices: [
         { text: 'Вернуться в скрипторий', next: 's2_hub' }
       ]
     },
 
     c1_soranzo: {
-      title: 'Венецианский купец · Марко Соранцо',
+      title: 'Ветка III · Венецианец Марко Соранцо',
       emotion: 'suspicious',
-      text: `Соранцо ждёт у выхода из библиотеки, вертя серебряную монету. Его люди слишком часто заходят сюда «за пергаментом».
+      text: `Соранцо ждёт у ворот библиотеки, перебрасывая в пальцах серебряный дукат. Его тёмно-синий камзол пахнет морской солью и дорогим вином.
 
-«Ты ищешь вора среди своих, Метохит? — улыбается он. — А может, вор уже плывёт через Босфор».
+«Ты ищешь вора среди своих, Метохит? — усмехается он. — В осаждённом городе все воры. Одни крадут книги, другие — целые империи».
 
-В коридоре мелькает человек в тяжёлой перчатке.`,
+Мимо по коридору проходит человек в надвинутом капюшоне и тяжёлой кожаной перчатке. Соранцо на миг перестаёт улыбаться, и ты ловишь его взгляд, брошенный вслед этому человеку.`,
       choices: [
-        { text: 'Довериться Соранцо и пойти за его человеком', next: 'c2_trust_soranzo' },
-        { text: 'Действовать тихо: проследить самому', next: 'c2_follow_soranzo' }
+        { text: 'Проследить за человеком в перчатке самому, тихо', next: 'c1b_tail' },
+        { text: 'Попросить Соранцо показать, куда ведёт след его людей', next: 'c2_trust_soranzo' }
+      ]
+    },
+
+    c1b_tail: {
+      title: 'Погоня в переулках',
+      emotion: 'suspicious',
+      text: `Ты выскальзываешь за дверь и идёшь по пятам. Человек в перчатке петляет по узким улочкам у Влахернского квартала, пока наконец не сворачивает к аркаде, где стоят венецианские носильщики.
+
+Ты замечаешь, как он передаёт одному из них сложенный вчетверо листок. Носильщик тут же прячет его в рукав и уходит в сторону гавани.
+
+Человек в перчатке сбрасывает перчатку в сточную канаву — вернее, делает вид, что сбрасывает, но ты успеваешь заметить, как он прячет её за пазуху. В канаве остаётся лишь старая тряпка, но чуть дальше, у стены, валяется обрывок записки с шифром.`,
+      choices: [
+        { text: 'Поднять записку с латинским шифром', next: 'c1c_cipher' },
+        { text: 'Проследить за носильщиком до порта', next: 'c1c_port' }
+      ]
+    },
+
+    c1c_cipher: {
+      title: 'Улика · Латинский шифр',
+      emotion: 'suspicious',
+      text: `Ты поднимаешь скомканный обрывок пергамента. Почерк беглый, италийский, но фраза выписана латынью с вкраплением греческих букв:
+
+«...ad portam auream... ante auroram... qui portat clavem...» — «...к Золотым воротам... до рассвета... кто несёт ключ...»
+
+Это не венецианский торговый счёт. Это донесение или приказ о выносе рукописи через Золотые ворота до рассвета.`,
+      choices: [
+        { text: 'Вернуться в скрипторий и проверить Соранцо', next: 'c2_follow_soranzo', addClue: CLUES.CIPHER }
+      ]
+    },
+
+    c1c_port: {
+      title: 'У причала Золотого Рога',
+      emotion: 'suspicious',
+      text: `Ты крадёшься за носильщиком до самых причалов. Но у сходней его останавливает патруль венецианцев и уводит в сторону карантина.
+
+Ты обыскиваешь пустой ящик на пирсе и находишь лишь обрывок записки: «...ad portam auream... ante auroram...».`,
+      choices: [
+        { text: 'Забрать обрывок и вернуться', next: 'c2_follow_soranzo', addClue: CLUES.CIPHER }
+      ]
+    },
+
+    c2_follow_soranzo: {
+      title: 'След тяжёлой перчатки',
+      emotion: 'suspicious',
+      text: `Ты возвращаешься к Соранцо и показываешь ему обрывок. Купец мрачнеет: «Мои люди не пишут к Золотым воротам. Но я видел этого человека в перчатке — он выходил из скриптория в полночь. Я не вмешивался: чужие тайны в осаждённом городе стоят дороже золота».
+
+Он отдаёт тебе вторую перчатку, найденную у его людей: широкую, тяжёлую, с двойным швом. На подкладке выдавлен дворцовый знак.`,
+      choices: [
+        { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: CLUES.GLOVE, markBranch: 'soranzo', sfx: 'clue' }
       ]
     },
 
     c2_trust_soranzo: {
       title: 'Сеть осведомителей',
       emotion: 'scared',
-      text: `Соранцо поднимает шум, его люди хватают первого попавшегося. Осведомители исчезают в толпе.
+      text: `Соранцо поднимает шум, его люди хватают первого попавшегося в толпе. Начинается потасовка, осведомители растворяются в переулках.
 
-Ты раскрыл часть сети, но настоящий вор ушёл. Кодекс не найден.`,
+Ты раскрыл часть сети, но настоящий вор ушёл, а след перчатки потерян.`,
       choices: [
-        { text: 'Ложный финал «Сеть» · Вернуться к другим версиям', next: 's2_hub' }
+        { text: 'Ложный финал «Сеть» · Вернуться и действовать тише', next: 'c1_soranzo', subtle: true }
       ]
     },
 
-    c2_follow_soranzo: {
-      title: 'След перчатки',
+    g1_gate: {
+      title: 'Ветка IV · У Золотых ворот',
       emotion: 'suspicious',
-      text: `Ты следуешь за человеком в перчатке. На повороте он сбрасывает её в нишу — ты поднимаешь.
+      text: `Ты идёшь вдоль южной стены к Золотым воротам. Когда-то через них въезжали триумфаторы, а теперь проём заложен камнем, и только старый сторож Гавриил греется у жаровни в караулке.
 
-Широкий шов, двойная кожа. Точно такой же след остался на пюпитре. Но человек уже растворился в ночи.`,
+«Ночью тут проходили, — говорит он, щуря слезящиеся глаза. — Не воры, нет. Человек в тёмном плаще, с тяжёлым свёртком. На пальце перстень с вензелем. Он прошёл в малый храм у ворот, а потом я слышал, как отъехала повозка».
+
+Ты спрашиваешь, куда он пошёл. Сторож указывает на узкую калитку, ведущую обратно в город — к императорскому дворцу Влахерны.`,
       choices: [
-        { text: 'Вернуться в скрипторий', next: 's2_hub', addClue: CLUES.GLOVE, markBranch: 'soranzo', sfx: 'clue' }
+        { text: 'Записать показания сторожа и вернуться в центр', next: 's2_hub', addClue: CLUES.WITNESS, markBranch: 'gate', sfx: 'clue' }
       ]
     },
 
     d1_review: {
-      title: 'Сопоставление улик',
+      title: 'Акт III · Сопоставление улик',
       emotion: 'suspicious',
       textDynamic: () => {
-        if (state.clues.length === 0) return 'Ты пока ничего не нашёл. В скриптории слишком тихо, и время уходит.';
-        const keyCount = [CLUES.SEAL, CLUES.FAKE, CLUES.GLOVE].filter(c => state.clues.includes(c)).length;
-        return `Ты раскладываешь на столе всё, что удалось собрать:\n\n• ${state.clues.join('\n• ')}\n\nКлючевых улик: ${keyCount} из 3.`;
+        if (state.clues.length === 0) return 'Ты пока ничего не нашёл. Время уходит, а скрипторий пуст.';
+        const coreCount = [CLUES.SEAL, CLUES.FAKE, CLUES.GLOVE].filter(c => state.clues.includes(c)).length;
+        return `Ты раскладываешь на дубовом столе скриптория всё, что удалось собрать за день:\n\n• ${state.clues.join('\n• ')}\n\nКлючевых доказательств вины: ${coreCount} из 3.\n(Нажми на строку улик ниже, чтобы открыть архив досье.)`;
       },
       dynamicChoices: () => {
         const hasAll = [CLUES.SEAL, CLUES.FAKE, CLUES.GLOVE].every(c => state.clues.includes(c));
         const choices = [];
         if (hasAll) {
-          choices.push({ text: 'Сопоставить все три улики и назвать истинного вора', next: 'e_true', gold: true, sfx: 'bell' });
+          choices.push({ text: 'Начать дедукцию: связать вензель, подделку и перчатку', next: 'd2_deduce', gold: true, sfx: 'bell' });
+        } else {
+          choices.push({ text: '⚠ Собрать недостающие ключевые улики (ветки слева)', next: 's2_hub', subtle: true });
         }
-        choices.push({ text: 'Обвинить Хартсмена', next: 'e_false_khartsmen' });
-        choices.push({ text: 'Обвинить Григория', next: 'e_false_grigory' });
-        choices.push({ text: 'Обвинить Соранцо', next: 'e_false_soranzo' });
+        choices.push({ text: 'Обвинить Хартсмена', next: 'e_false_khartsmen', subtle: true });
+        choices.push({ text: 'Обвинить Григория', next: 'e_false_grigory', subtle: true });
+        choices.push({ text: 'Обвинить Соранцо', next: 'e_false_soranzo', subtle: true });
         choices.push({ text: 'Вернуться к расследованию', next: 's2_hub', subtle: true });
         return choices;
       }
     },
 
-    e_true: {
-      title: 'Истинный финал · Император',
+    d2_deduce: {
+      title: 'Дедукция · Шаг 1 из 4',
+      emotion: 'suspicious',
+      text: `Ты гасишь лишние свечи, оставляя одну, и раскладываешь перед собой три главные находки.\n\nПервое: след и перчатка с двойным швом. Кто в Константинополе носит такие перчатки в осаждённую ночь?`,
+      choices: [
+        { text: 'Дворцовая стража или гонец из окружения императора', next: 'd3_deduce2', gold: true, sfx: 'clue' },
+        { text: 'Старый переписчик из скриптория', next: 'd_wrong1' },
+        { text: 'Венецианский матрос из порта', next: 'd_wrong1' }
+      ]
+    },
+
+    d_wrong1: {
+      title: 'Мысль не сходится',
+      emotion: 'scared',
+      text: 'Нет. У переписчиков пальцы в чернилах, а не в тяжёлой коже, а матросы не ходят в перчатках с дворцовым клеймом. Вернись к фактам.',
+      choices: [{ text: 'Продолжить дедукцию', next: 'd2_deduce' }]
+    },
+
+    d3_deduce2: {
+      title: 'Дедукция · Шаг 2 из 4',
+      emotion: 'suspicious',
+      text: `Второе: фальшивый кодекс под алтарём Григория.\n\nЗачем понадобилось подбрасывать подделку в чужую келью?`,
+      choices: [
+        { text: 'Чтобы отвлечь следствие и выиграть время для настоящей кражи', next: 'd4_deduce3', gold: true, sfx: 'clue' },
+        { text: 'Чтобы монах продал подделку османам', next: 'd_wrong2' },
+        { text: 'Чтобы уничтожить еретическую книгу', next: 'd_wrong2' }
+      ]
+    },
+
+    d_wrong2: {
+      title: 'Мысль не сходится',
+      emotion: 'scared',
+      text: 'Подделка слишком искусна и сделана наспех ради одной ночи — она не для продажи, а для отвода глаз.',
+      choices: [{ text: 'Вернуться к шагу 2', next: 'd3_deduce2' }]
+    },
+
+    d4_deduce3: {
+      title: 'Дедукция · Шаг 3 из 4',
+      emotion: 'suspicious',
+      text: `Третье: восковая печать с вензелем Палеологов и записка о Золотых воротах до рассвета.\n\nКому понадобилось тайно выносить рукопись из дворца к Золотым воротам?`,
+      choices: [
+        { text: 'Самому императору Константину XI — чтобы укрепить дух защитников', next: 'd5_deduce4', gold: true, sfx: 'clue' },
+        { text: 'Султану Мехмеду — чтобы найти подземный ход', next: 'd_wrong3' },
+        { text: 'Патриарху — чтобы спрятать рукопись от османов', next: 'd_wrong3' }
+      ]
+    },
+
+    d_wrong3: {
+      title: 'Мысль не сходится',
+      emotion: 'scared',
+      text: 'Печать византийская, дворцовая. Османы не стали бы подделывать список и оставлять вензель василевса.',
+      choices: [{ text: 'Вернуться к шагу 3', next: 'd4_deduce3' }]
+    },
+
+    d5_deduce4: {
+      title: 'Дедукция · Шаг 4 из 4',
+      emotion: 'scared',
+      text: `И последнее: почему кодекс исчез именно в ночь на 28 мая, когда до штурма оставались считанные часы?\n\nЧто заставило императора нарушить собственный приказ об охране?`,
+      choices: [
+        { text: 'Он хотел лично читать защитникам пророчество о Золотых воротах', next: 'e_true_palace', gold: true, sfx: 'bell' },
+        { text: 'Он решил сдать город и вывезти библиотеку', next: 'd_wrong4' },
+        { text: 'Он хотел уничтожить кодекс, чтобы тот не достался врагу', next: 'd_wrong4' }
+      ]
+    },
+
+    d_wrong4: {
+      title: 'Мысль не сходится',
+      emotion: 'scared',
+      text: 'Нет. В ночь на 28 мая город ещё держался, а сам император выходил на стены с речью. Ему нужно было чудо, а не бегство.',
+      choices: [{ text: 'Вернуться к шагу 4', next: 'd5_deduce4' }]
+    },
+
+    e_true_palace: {
+      title: 'Акт IV · Ночь во Влахернском дворце',
       emotion: 'scared',
       sfxOnEnter: 'bell',
-      text: `Печать с вензелем. Подделка, созданная для отвода глаз. След тяжёлой перчатки.
+      text: `Ты идёшь во Влахернский дворец. Стража у дверей молча расступается перед тобой — печать с вензелем служит пропуском.
 
-Ты идёшь во дворец. Константин XI встречает тебя в полутьме. Он не отрицает: кодекс взял он сам, чтобы читать защитникам пророчество о Золотых воротах и поднять их дух.
+В полутьме малого зала, у завешенного пурпуром окна, стоит Константин XI. На нём тёмный плащ, а на столе перед ним — раскрытый «Кодекс Анемас». Император не отрицает обвинения.
 
-«Я думал, слово удержит стены крепче пороха», — тихо говорит император. Но план сорвался: в последнюю ночь рукопись исчезла в суматохе.`,
+«Я взял его сам, Метохит, — тихо говорит он. — Когда пушки Мехмеда разбили стены, люди перестали верить в мечи и стали искать знамение. Я хотел читать им пророчество о Золотых воротах, чтобы они продержались ещё одну ночь».
+
+Ты смотришь на раскрытую страницу. Вензель, подделка под алтарём, тяжёлая перчатка гонца — всё сходится. Но когда император хочет вернуть рукопись в скрипторий, выясняется страшное: в суматохе последней подготовки кодекс исчез из дворцовой молельни. Его унесли в ночь накануне штурма.`,
       choices: [
-        { text: 'Узнать, чем закончилась ночь 29 мая', next: 'e_epilogue', gold: true }
+        { text: 'Узнать, чем закончилась ночь 29 мая 1453 года', next: 'e_epilogue', gold: true }
       ]
     },
 
     e_epilogue: {
-      title: 'Эпилог · 29 мая 1453',
+      title: 'Эпилог · Рассвет 29 мая 1453',
       emotion: 'calm',
       sfxOnEnter: 'bell',
-      text: `На рассвете город пал. Ты слышал, как рушатся стены и как толпа уносит последние святыни.
+      text: `На рассвете 29 мая 1453 года Мехмед II начал последний штурм. Ты слышал, как рушатся стены у ворот Святого Романа, как кричат защитники и как последний раз бьют колокола Святой Софии.
 
-«Кодекс Анемас» так и не нашли — одни говорят, он сгорел в пожаре у Золотых ворот, другие — что его утопили в Босфоре, чтобы он не достался никому.
+Ты вывел из скриптория нескольких учеников через подземный ход и вынес то, что успел — несколько хроник, перевязанных ремнями. Сам император погиб в бою у ворот.
 
-Ты выжил. В твоей памяти осталась только истина: пророчество сбылось, но не так, как ждали. А книги, как и города, исчезают тихо.`,
+«Кодекс Анемас» так и не нашли. Одни говорят, что он сгорел в пожаре во Влахернском дворце, другие — что его утопили в Босфоре, чтобы он не достался султану. Но ты знаешь главное: пророчество сбылось странным образом — город пал, но книги, переписанные в ту ночь, разошлись по миру и спасли память о нём.
+
+Ты остаёшься среди пепла с истиной, которую не всякий захочет прочесть.`,
       choices: [
-        { text: 'Поделиться историей', action: 'share', gold: true },
+        { text: 'Поделиться историей с друзьями', action: 'share', gold: true },
         { text: 'Пройти главу заново', action: 'reset_book', subtle: true },
         { text: '← На полку хроник', next: 'shelf', subtle: true }
       ]
@@ -1335,22 +1768,22 @@
     e_false_khartsmen: {
       title: 'Ложный финал · Хартсмен',
       emotion: 'scared',
-      text: 'Ты обвиняешь Хартсмена. Он не сопротивляется. Но в его глазах — не вина, а страх. Настоящий вор так и не найден, а утро уже близко.',
-      choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
+      text: 'Ты обвиняешь Хартсмена. Он не сопротивляется, только сжимает ключи. Но в его глазах — не вина, а загнанный страх. Настоящий след уходит из рук, а утро уже близко.',
+      choices: [{ text: 'Вернуться к сопоставлению улик', next: 'd1_review' }]
     },
 
     e_false_grigory: {
       title: 'Ложный финал · Григорий',
       emotion: 'scared',
-      text: 'Ты обвиняешь Григория. Он принимает обвинение с фанатичной улыбкой. Но подделка в тайнике доказывает: он лишь отвлекал внимание.',
-      choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
+      text: 'Ты обвиняешь Григория. Он принимает приговор с фанатичной улыбкой, но подделка в тайнике доказывает: он лишь отвлекал внимание от настоящего похитителя.',
+      choices: [{ text: 'Вернуться к сопоставлению улик', next: 'd1_review' }]
     },
 
     e_false_soranzo: {
       title: 'Ложный финал · Соранцо',
       emotion: 'scared',
-      text: 'Ты обвиняешь Соранцо. Он смеётся и показывает пустые руки. Его люди уходят в порт, а кодекс исчезает вместе с ночью.',
-      choices: [{ text: 'Вернуться к сопоставлению', next: 'd1_review' }]
+      text: 'Ты обвиняешь Соранцо. Он смеётся и разводит пустыми руками, а его корабли уходят из бухты на рассвете. Рукопись исчезает вместе с ночью.',
+      choices: [{ text: 'Вернуться к сопоставлению улик', next: 'd1_review' }]
     }
   };
 
@@ -1408,7 +1841,7 @@
 
     if (!isShelfView && state.clues.length) {
       clueBarEl.classList.add('show');
-      clueBarEl.textContent = 'Улики: ' + state.clues.join(' · ');
+      clueBarEl.innerHTML = `Улики (${state.clues.length}): ${state.clues.join(' · ')}<small>Нажми, чтобы открыть архив досье</small>`;
     } else {
       clueBarEl.classList.remove('show');
     }
