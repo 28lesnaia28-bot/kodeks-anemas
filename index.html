@@ -988,23 +988,30 @@
 
   async function spendCandle(amount = 3, reason = 'investigation') {
     const current = Math.max(0, Math.min(100, Number(gameMeta.candle) || 0));
-    if (tg?.initData && current >= amount) {
+    if (tg?.initData) {
+      if (current < amount) return;
       try {
         const response = await fetch('https://kodeks-anemas.onrender.com/api/candle/spend', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg.initData },
           body: JSON.stringify({ amount, reason })
         });
-        if (response.ok) {
-          const result = await response.json();
-          gameMeta.candle = result.candle;
-          gameMeta.dark_clues = Boolean(result.dark_clues);
-          gameMeta.suspicion = Number(result.suspicion ?? gameMeta.suspicion) || 0;
-          renderGameHud();
-          await saveGameMeta();
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          candleNote.textContent = err.error || 'Не удалось списать свечу. Попробуй ещё раз.';
           return;
         }
-      } catch (e) {}
+        const result = await response.json();
+        gameMeta.candle = result.candle;
+        gameMeta.dark_clues = Boolean(result.dark_clues);
+        gameMeta.suspicion = Number(result.suspicion ?? gameMeta.suspicion) || 0;
+        renderGameHud();
+        await saveGameMeta();
+        return;
+      } catch (e) {
+        candleNote.textContent = 'Нет связи с архивом: расход свечи не подтверждён.';
+        return;
+      }
     }
     gameMeta.candle = Math.max(0, current - amount);
     if (gameMeta.candle === 0 && !gameMeta.dark_clues) {
