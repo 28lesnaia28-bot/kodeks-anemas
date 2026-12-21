@@ -110,15 +110,15 @@ alter table public.reward_ledger enable row level security;
 -- Daily Oracle content (answers are SHA-256 hashes; plaintext answers never leave this migration).
 insert into public.oracle_puzzles (id, question, answer_hash, reward) values
 ('oracle_01','Какие ворота на юго-западе Константинополя связаны с преданием о возвращении императора?','de8c4309a6125213db9df10093ebb535f52b19576eb49e0be32a304c0d2c75d1','{"candle":20}'),
-('oracle_02','Как назывался пролив, у которого стоял Константинополь?','afe9a0fe32613c7af10dd3ee1b726e112b009ad95fd5370f329463e833f8a612','{"candle":20}'),
+('oracle_02','Как назывался залив у стен Константинополя, который защищал бухту?','afe9a0fe32613c7af10dd3ee1b726e112b009ad95fd5370f329463e833f8a612','{"candle":20}'),
 ('oracle_03','Как обычно называют главный храм Константинополя, посвящённый Премудрости Божией?','15574d583570bd703a82e5a27b89d66ec9a5b2f4106d5367e9d1a99fc7173b19','{"candle":20}'),
 ('oracle_04','Какую фамилию носила последняя правившая династия Византии?','57beabb17cbf0ab15cdc98c873392fe1b95c42bf4ac65fb3ef4252ad80e11cb9','{"candle":20}'),
 ('oracle_05','Как звали османского султана, осаждавшего Константинополь в 1453 году?','473f6ac2a7855acf42bbf8c6b68c2be6756f1bdb71372a972ab63763f6336fe4','{"candle":20}'),
-('oracle_06','Как назывался древний город, который османы называли Стамбулом после завоевания?','1e2975f777397c69c0f451d84819291343907aa7ca58a95fec1efbcc1ca4c88a','{"candle":20}'),
+('oracle_06','Как звали последнего византийского императора, павшего при обороне города?','1e2975f777397c69c0f451d84819291343907aa7ca58a95fec1efbcc1ca4c88a','{"candle":20}'),
 ('oracle_07','Какой материал использовали для страниц рукописей, если это была обработанная кожа?','199eedd43ecad967c919a530a11fce26710aa4eaf49bf6725097f434844f7e7b','{"candle":20}'),
 ('oracle_08','Как назывался найденный в игре таинственный манускрипт?','84ddce534912ad336e2a5cd3fca4c1bad9ad30ba709714d3ebb8e7d1ddb856de','{"candle":20}'),
-('oracle_09','Как звали чиновника и учёного, в чьей роли игрок ведёт расследование?','bd11a1ddb3d5687dec5c4c1297e876e2805c459e6eb34b586f61d8953e0d1093','{"candle":20}'),
-('oracle_10','Как назывался Золотой Рог в византийских текстах по-гречески?','afe9a0fe32613c7af10dd3ee1b726e112b009ad95fd5370f329463e833f8a612','{"candle":20}')
+('oracle_09','Какую фамилию носил византийский учёный и чиновник, в чьей роли игрок ведёт расследование?','bd11a1ddb3d5687dec5c4c1297e876e2805c459e6eb34b586f61d8953e0d1093','{"candle":20}'),
+('oracle_10','Как назывался пролив, соединяющий Чёрное и Мраморное моря?','a4667e9240665cf8c736e562e75e2f1ceed9646a8b7c8d8596def7df9e03fa88','{"candle":20}')
 on conflict (id) do nothing;
 
 create or replace function public.scriptorium_spend_candle(p_user_id bigint, p_amount integer, p_reason text)
