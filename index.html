@@ -2536,7 +2536,11 @@
       return;
     }
 
-    if (choice.next && !scenes[choice.next]?.shelf) {\n      await spendCandle(3, 'story_choice');\n    }\n\n    if (choice.next) {
+    if (choice.next && !scenes[choice.next]?.shelf) {
+      await spendCandle(3, 'story_choice');
+    }
+
+    if (choice.next) {
       if (!scenes[choice.next]?.shelf && state.scene && !scenes[state.scene]?.shelf) {
         state.history.push(state.scene);
         if (state.history.length > 20) state.history.shift();
@@ -2586,7 +2590,8 @@
   // ===== Запуск =====
   async function boot() {
     AudioEngine.initAssets();
-    loadGameMetaLocal();\n    const local = loadLocal();
+    loadGameMetaLocal();
+    const local = loadLocal();
     if (local) applyData(local);
 
     if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
@@ -2598,7 +2603,8 @@
     }
 
     try {
-      await loadGameMetaCloud();\n      const cloud = await loadCloud();
+      await loadGameMetaCloud();
+      const cloud = await loadCloud();
       if (cloud && (cloud.updatedAt || 0) >= (state.updatedAt || 0)) {
         applyData(cloud);
         if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
