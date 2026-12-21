@@ -1974,7 +1974,7 @@
   // ближайший из уже имеющихся образов, чтобы сцена не оставалась пустой.
   const emotionFallback = { thinking: 'calm', determined: 'suspicious', shocked: 'scared' };
   layers.forEach(img => {
-    img.addEventListener('error', () => {
+    const useFallback = () => {
       if (img.dataset.fallbackApplied === '1') return;
       const fallbackEmotion = emotionFallback[img.dataset.emotion];
       if (!fallbackEmotion) return;
@@ -1982,7 +1982,9 @@
       if (!fallback) return;
       img.dataset.fallbackApplied = '1';
       img.src = fallback.currentSrc || fallback.src;
-    });
+    };
+    img.addEventListener('error', useFallback);
+    if (img.complete && img.naturalWidth === 0) useFallback();
   });
   const btnShelf = document.getElementById('btn-shelf');
   const btnBack = document.getElementById('btn-back');
