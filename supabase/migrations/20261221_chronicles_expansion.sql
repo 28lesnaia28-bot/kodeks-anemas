@@ -106,3 +106,74 @@ alter table public.referrals enable row level security;
 alter table public.reward_ledger enable row level security;
 
 -- Seed puzzles are added in a separate content seed after finalizing Russian wording.
+
+-- Daily Oracle content (answers are SHA-256 hashes; plaintext answers never leave this migration).
+insert into public.oracle_puzzles (id, question, answer_hash, reward) values
+('oracle_01','Какие ворота на юго-западе Константинополя связаны с преданием о возвращении императора?','de8c4309a6125213db9df10093ebb535f52b19576eb49e0be32a304c0d2c75d1','{"candle":20}'),
+('oracle_02','Как назывался пролив, у которого стоял Константинополь?','afe9a0fe32613c7af10dd3ee1b726e112b009ad95fd5370f329463e833f8a612','{"candle":20}'),
+('oracle_03','Как обычно называют главный храм Константинополя, посвящённый Премудрости Божией?','15574d583570bd703a82e5a27b89d66ec9a5b2f4106d5367e9d1a99fc7173b19','{"candle":20}'),
+('oracle_04','Какую фамилию носила последняя правившая династия Византии?','57beabb17cbf0ab15cdc98c873392fe1b95c42bf4ac65fb3ef4252ad80e11cb9','{"candle":20}'),
+('oracle_05','Как звали османского султана, осаждавшего Константинополь в 1453 году?','473f6ac2a7855acf42bbf8c6b68c2be6756f1bdb71372a972ab63763f6336fe4','{"candle":20}'),
+('oracle_06','Как назывался древний город, который османы называли Стамбулом после завоевания?','1e2975f777397c69c0f451d84819291343907aa7ca58a95fec1efbcc1ca4c88a','{"candle":20}'),
+('oracle_07','Какой материал использовали для страниц рукописей, если это была обработанная кожа?','199eedd43ecad967c919a530a11fce26710aa4eaf49bf6725097f434844f7e7b','{"candle":20}'),
+('oracle_08','Как назывался найденный в игре таинственный манускрипт?','84ddce534912ad336e2a5cd3fca4c1bad9ad30ba709714d3ebb8e7d1ddb856de','{"candle":20}'),
+('oracle_09','Как звали чиновника и учёного, в чьей роли игрок ведёт расследование?','bd11a1ddb3d5687dec5c4c1297e876e2805c459e6eb34b586f61d8953e0d1093','{"candle":20}'),
+('oracle_10','Как назывался Золотой Рог в византийских текстах по-гречески?','afe9a0fe32613c7af10dd3ee1b726e112b009ad95fd5370f329463e833f8a612','{"candle":20}')
+on conflict (id) do nothing;
+
+create or replace function public.scriptorium_spend_candle(p_user_id bigint, p_amount integer, p_reason text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare current_state jsonb; current_candle integer;
+begin
+  if p_amount < 1 or p_amount > 10 then raise exception 'invalid_amount'; end if;
+  insert into public.player_game_state(user_id, book_id, state)
+  values (p_user_id, 'anemas', '{"candle":100}'::jsonb)
+  on conflict (user_id, book_id) do nothing;
+  select state into current_state from public.player_game_state
+  where user_id=p_user_id and book_id='anemas' for update;
+  current_candle := greatest(0, least(100, coalesce((current_state->>'candle')::integer,100)));
+  if current_candle < p_amount then return jsonb_build_object('ok',false,'candle',current_candle); end if;
+  current_candle := current_candle - p_amount;
+  current_state := jsonb_set(current_state,'{candle}',to_jsonb(current_candle),true);
+  current_state := jsonb_set(current_state,'{dark_clues}',to_jsonb(current_candle=0),true);
+  current_state := jsonb_set(current_state,'{last_candle_reason}',to_jsonb(left(coalesce(p_reason,'action'),40)),true);
+  update public.player_game_state set state=current_state, updated_at=now()
+  where user_id=p_user_id and book_id='anemas';
+  return jsonb_build_object('ok',true,'candle',current_candle,'dark_clues',current_candle=0);
+end $$;
+
+create or replace function public.scriptorium_answer_oracle(p_user_id bigint, p_puzzle_date date, p_puzzle_id text, p_answer_hash text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare expected_hash text; reward_data jsonb; current_state jsonb; current_candle integer; is_right boolean;
+begin
+  select answer_hash,reward into expected_hash,reward_data from public.oracle_puzzles
+  where id=p_puzzle_id and active=true;
+  if expected_hash is null then raise exception 'puzzle_not_found'; end if;
+  is_right := (expected_hash = p_answer_hash);
+  insert into public.oracle_attempts(user_id,puzzle_date,puzzle_id,is_correct,reward_granted)
+  values(p_user_id,p_puzzle_date,p_puzzle_id,is_right,is_right)
+  on conflict (user_id,puzzle_date) do nothing;
+  if not found then return jsonb_build_object('ok',false,'already_used',true); end if;
+  if is_right then
+    insert into public.player_game_state(user_id,book_id,state)
+    values(p_user_id,'anemas','{"candle":100}'::jsonb)
+    on conflict(user_id,book_id) do nothing;
+    select state into current_state from public.player_game_state
+    where user_id=p_user_id and book_id='anemas' for update;
+    current_candle := greatest(0,least(100,coalesce((current_state->>'candle')::integer,100)));
+    current_candle := least(100,current_candle + coalesce((reward_data->>'candle')::integer,20));
+    current_state := jsonb_set(current_state,'{candle}',to_jsonb(current_candle),true);
+    update public.player_game_state set state=current_state,updated_at=now()
+    where user_id=p_user_id and book_id='anemas';
+    insert into public.reward_ledger(user_id,source,source_id,reward)
+    values(p_user_id,'oracle',p_puzzle_date::text,reward_data)
+    on conflict(user_id,source,source_id) do nothing;
+    return jsonb_build_object('ok',true,'correct',true,'reward',reward_data,'candle',current_candle);
+  end if;
+  return jsonb_build_object('ok',true,'correct',false);
+end $$;
+
+revoke all on function public.scriptorium_spend_candle(bigint,integer,text) from public, anon, authenticated;
+revoke all on function public.scriptorium_answer_oracle(bigint,date,text,text) from public, anon, authenticated;
+grant execute on function public.scriptorium_spend_candle(bigint,integer,text) to service_role;
+grant execute on function public.scriptorium_answer_oracle(bigint,date,text,text) to service_role;
