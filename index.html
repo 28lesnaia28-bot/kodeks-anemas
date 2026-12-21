@@ -1020,7 +1020,7 @@
   async function spendCandle(amount = 3, reason = 'investigation') {
     const current = Math.max(0, Math.min(100, Number(gameMeta.candle) || 0));
     if (tg?.initData) {
-      if (current < amount) return;
+      if (current < amount) return false;
       try {
         const response = await fetch('https://kodeks-anemas.onrender.com/api/candle/spend', {
           method: 'POST',
@@ -1030,7 +1030,7 @@
         if (!response.ok) {
           const err = await response.json().catch(() => ({}));
           candleNote.textContent = err.error || 'Не удалось списать свечу. Попробуй ещё раз.';
-          return;
+          return false;
         }
         const result = await response.json();
         gameMeta.candle = result.candle;
@@ -1038,10 +1038,10 @@
         gameMeta.suspicion = Number(result.suspicion ?? gameMeta.suspicion) || 0;
         renderGameHud();
         await saveGameMeta();
-        return;
+        return true;
       } catch (e) {
         candleNote.textContent = 'Нет связи с архивом: расход свечи не подтверждён.';
-        return;
+        return false;
       }
     }
     gameMeta.candle = Math.max(0, current - amount);
@@ -1051,6 +1051,7 @@
     }
     renderGameHud();
     await saveGameMeta();
+    return true;
   }
 
   async function saveGameMeta() {
@@ -2336,6 +2337,8 @@
           });
           resultText.textContent = result.message || 'Ответ получен.';
           if (result.clue_id) addRewardClue(result.clue_id);
+          if (result.faction && result.trust !== undefined) gameMeta.trust[result.faction] = result.trust;
+          if (result.suspicion !== undefined) gameMeta.suspicion = result.suspicion;
           if (result.lie && Number(gameMeta.seals?.scribe_eye || 0) > 0) {
             resultText.textContent += ' Око Переписчика замечает: ЭТО ЛОЖЬ.';
           } else if (result.lie) {
@@ -2503,6 +2506,21 @@
     haptic('light');
     AudioEngine.playSfx(choice.sfx || 'click');
 
+    if (choice.fatal && Number(gameMeta.seals?.truth_ink || 0) > 0 && !gameMeta.truth_ink_used) {
+      try {
+        const result = await gameApi('/seals/truth-ink', 'POST', {});
+        gameMeta.truth_ink_used = true;
+        await saveGameMeta();
+        openGamePanel('Чернила Правды');
+        panelText(result.message || 'Фатальный выбор отменён. Ты остаёшься на прежнем пути.', 'panel-result');
+        return;
+      } catch (error) {
+        openGamePanel('Чернила Правды');
+        panelText(error.message, 'panel-result');
+        return;
+      }
+    }
+
     if (choice.action === 'open_book') {
       AudioEngine.playSfx('intro');
       const savedScene = scenes[state.scene] && !scenes[state.scene].shelf ? state.scene : 's0_prologue';
@@ -2537,7 +2555,8 @@
     }
 
     if (choice.next && !scenes[choice.next]?.shelf) {
-      await spendCandle(3, 'story_choice');
+      const candlePaid = await spendCandle(3, 'story_choice');
+      if (!candlePaid) return;
     }
 
     if (choice.next) {
@@ -2554,6 +2573,13 @@
       state.updatedAt = Date.now();
       renderScene(choice.next);
       await saveCloud();
+      if (choice.factionChange) {
+        try {
+          const factionResult = await gameApi('/factions/update', 'POST', choice.factionChange);
+          gameMeta.trust = { ...gameMeta.trust, [factionResult.faction]: factionResult.trust };
+          await saveGameMeta();
+        } catch (e) {}
+      }
       if (choice.next === 's1_discovery') await qualifyReferral();
     }
   }
