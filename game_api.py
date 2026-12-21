@@ -28,6 +28,7 @@ def _verify_init_data(raw):
         raise ApiError("Telegram authorization is required", 401)
     values = dict(parse_qsl(raw, keep_blank_values=True))
     received_hash = values.pop("hash", None)
+    values.pop("signature", None)
     if not received_hash:
         raise ApiError("Invalid Telegram authorization", 401)
     try:
