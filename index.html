@@ -2508,7 +2508,9 @@
       choicesEl.appendChild(btn);
     });
 
-    renderGameHud();\n\n    if (scene.sfxOnEnter && !opts.silent) {
+    renderGameHud();
+
+    if (scene.sfxOnEnter && !opts.silent) {
       AudioEngine.playSfx(scene.sfxOnEnter);
     }
   }
