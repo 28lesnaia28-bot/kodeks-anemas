@@ -2370,10 +2370,12 @@
       panelText(data.puzzle.question, 'panel-result');
       const answer = panelInput('Твой ответ');
       const status = panelText('Подумай над хрониками Константинополя.', 'panel-copy');
+      let oracleAnswered = false;
       const submit = panelButton('Ответить Оракулу', async () => {
         submit.disabled = true;
         try {
           const result = await gameApi('/oracle/answer', 'POST', { answer: answer.value });
+          oracleAnswered = true;
           status.textContent = result.message || (result.correct ? 'Верно!' : 'Не угадано.');
           if (result.candle !== undefined) {
             gameMeta.candle = result.candle;
@@ -2382,7 +2384,7 @@
         } catch (error) {
           status.textContent = error.message;
         } finally {
-          submit.disabled = false;
+          submit.disabled = oracleAnswered;
         }
       });
       modalBody.appendChild(submit);
