@@ -2121,6 +2121,319 @@
   };
 
 
+
+  // ===== Игровые инструменты второго этапа =====
+  const modalTitleEl = document.getElementById('modal-title');
+  const toolDeduction = document.getElementById('tool-deduction');
+  const toolCipher = document.getElementById('tool-cipher');
+  const toolNpc = document.getElementById('tool-npc');
+  const toolOracle = document.getElementById('tool-oracle');
+  const toolFactions = document.getElementById('tool-factions');
+  const toolSeals = document.getElementById('tool-seals');
+
+  async function gameApi(path, method = 'GET', body = null) {
+    if (!tg?.initData) throw new Error('Открой игру внутри Telegram, чтобы пользоваться архивными инструментами.');
+    const options = { method, headers: { 'X-Telegram-Init-Data': tg.initData } };
+    if (body !== null) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+    const response = await fetch('https://kodeks-anemas.onrender.com/api' + path, options);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Архив временно недоступен.');
+    return data;
+  }
+
+  function openGamePanel(title) {
+    modalTitleEl.textContent = title;
+    modalBody.replaceChildren();
+    modal.classList.add('open');
+  }
+
+  function panelText(text, className = 'panel-copy') {
+    const p = document.createElement('p');
+    p.className = className;
+    p.textContent = text;
+    modalBody.appendChild(p);
+    return p;
+  }
+
+  function panelButton(text, onClick, className = 'choice-btn gold') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.textContent = text;
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function panelInput(placeholder) {
+    const input = document.createElement('input');
+    input.className = 'panel-input';
+    input.placeholder = placeholder;
+    input.autocomplete = 'off';
+    modalBody.appendChild(input);
+    return input;
+  }
+
+  function addRewardClue(clueId) {
+    const label = CLUES[clueId];
+    if (label && !state.clues.includes(label)) {
+      state.clues.push(label);
+      state.updatedAt = Date.now();
+      saveCloud();
+      renderScene(state.scene, { silent: true });
+    }
+  }
+
+  async function showDeductionBoard() {
+    openGamePanel('Доска дедукции');
+    panelText('Выбери две найденные улики. Верная связь откроет дополнительную ветку; ошибочная связь отнимет 2% свечи.');
+    const ids = ['WAX','SEAL','FAKE','GLOVE','CIPHER','WITNESS'];
+    const owned = ids.filter(id => state.clues.includes(CLUES[id]));
+    if (owned.length < 2) {
+      panelText('Для сопоставления нужны хотя бы две найденные улики.');
+      return;
+    }
+    const selected = new Set();
+    const list = document.createElement('div');
+    list.className = 'panel-actions';
+    owned.forEach(id => {
+      const button = panelButton(CLUES[id], () => {
+        if (selected.has(id)) selected.delete(id);
+        else if (selected.size < 2) selected.add(id);
+        else {
+          const first = selected.values().next().value;
+          selected.delete(first);
+          selected.add(id);
+        }
+        list.querySelectorAll('button').forEach(b => b.classList.toggle('clue-pick', selected.has(b.dataset.id)));
+        list.querySelectorAll('button').forEach(b => b.classList.toggle('selected', selected.has(b.dataset.id)));
+        status.textContent = selected.size === 2 ? 'Две улики выбраны. Нажми «Связать».' : 'Выбери ещё одну улику.';
+      }, 'choice-btn clue-pick');
+      button.dataset.id = id;
+      list.appendChild(button);
+    });
+    modalBody.appendChild(list);
+    const status = panelText('Выбери две улики.', 'panel-result');
+    const connect = panelButton('Связать улики', async () => {
+      if (selected.size !== 2) {
+        status.textContent = 'Сначала выбери ровно две улики.';
+        return;
+      }
+      connect.disabled = true;
+      try {
+        const pair = Array.from(selected);
+        const result = await gameApi('/deduction/link', 'POST', { clue_a: pair[0], clue_b: pair[1] });
+        status.textContent = result.message || (result.correct ? 'Нить натянулась.' : 'Связь не сходится.');
+        if (result.correct && result.unlocks_branch) {
+          state.branchesDone[result.unlocks_branch] = true;
+          saveCloud();
+        }
+        if (result.candle !== undefined) {
+          gameMeta.candle = result.candle;
+          renderGameHud();
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        connect.disabled = false;
+      }
+    });
+    modalBody.appendChild(connect);
+  }
+
+  async function showCipherPanel() {
+    openGamePanel('Шифр переписчика');
+    panelText('Сдвинь буквы колёсиком Цезаря и введи восстановленную фразу. Ответ проверяется архивом.');
+    try {
+      const data = await gameApi('/cipher');
+      if (!data.puzzles?.length) {
+        panelText('Новых шифров пока нет.');
+        return;
+      }
+      const select = document.createElement('select');
+      select.className = 'panel-input';
+      data.puzzles.forEach((puzzle, index) => {
+        const option = document.createElement('option');
+        option.value = puzzle.id;
+        option.textContent = puzzle.title || ('Шифр ' + (index + 1));
+        select.appendChild(option);
+      });
+      modalBody.appendChild(select);
+      const cipherText = panelText(data.puzzles[0].ciphertext, 'panel-result');
+      const shiftLabel = panelText('Сдвиг: 3');
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.min = '1'; slider.max = '25'; slider.value = '3';
+      slider.className = 'panel-range';
+      modalBody.appendChild(slider);
+      const answer = panelInput('Введи расшифрованную фразу');
+      const status = panelText('Например: ad portam auream', 'panel-copy');
+      const currentPuzzle = () => data.puzzles.find(p => p.id === select.value) || data.puzzles[0];
+      const refreshCipher = () => {
+        const puzzle = currentPuzzle();
+        cipherText.textContent = puzzle.ciphertext;
+        answer.value = '';
+      };
+      select.addEventListener('change', refreshCipher);
+      slider.addEventListener('input', () => { shiftLabel.textContent = 'Сдвиг: ' + slider.value; });
+      const solve = panelButton('Проверить расшифровку', async () => {
+        solve.disabled = true;
+        try {
+          const result = await gameApi('/cipher/solve', 'POST', {
+            puzzle_id: currentPuzzle().id,
+            answer: answer.value,
+            shift: Number(slider.value)
+          });
+          status.textContent = result.message || 'Ответ проверен.';
+          if (result.correct && result.clue_id) addRewardClue(result.clue_id);
+          if (result.candle !== undefined) {
+            gameMeta.candle = result.candle;
+            renderGameHud();
+          }
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          solve.disabled = false;
+        }
+      });
+      modalBody.appendChild(solve);
+    } catch (error) {
+      panelText(error.message, 'panel-result');
+    }
+  }
+
+  async function showNpcPanel() {
+    openGamePanel('Допрос подозреваемых');
+    panelText('Выбери собеседника и подход. У каждого свой характер; повторно получить награду за один допрос нельзя.');
+    const people = [
+      { id: 'khartsmen', name: 'Иоанн Хартсмен · переписчик' },
+      { id: 'grigory', name: 'Монах Григорий' },
+      { id: 'soranzo', name: 'Марко Соранцо · купец' }
+    ];
+    const tones = [
+      { id: 'pressure', name: '⚔ Давить' },
+      { id: 'bribe', name: '🪙 Подкупить' },
+      { id: 'scripture', name: '📜 Сослаться на Писание' }
+    ];
+    const personSelect = document.createElement('select');
+    personSelect.className = 'panel-input';
+    people.forEach(person => {
+      const option = document.createElement('option');
+      option.value = person.id; option.textContent = person.name;
+      personSelect.appendChild(option);
+    });
+    modalBody.appendChild(personSelect);
+    const resultText = panelText('Выбери тон допроса.', 'panel-result');
+    const actions = document.createElement('div');
+    actions.className = 'panel-actions';
+    tones.forEach(tone => {
+      actions.appendChild(panelButton(tone.name, async () => {
+        actions.querySelectorAll('button').forEach(b => b.disabled = true);
+        try {
+          const result = await gameApi('/npc/interrogate', 'POST', {
+            npc_id: personSelect.value, tone: tone.id
+          });
+          resultText.textContent = result.message || 'Ответ получен.';
+          if (result.clue_id) addRewardClue(result.clue_id);
+          if (result.lie && Number(gameMeta.seals?.scribe_eye || 0) > 0) {
+            resultText.textContent += ' Око Переписчика замечает: ЭТО ЛОЖЬ.';
+          } else if (result.lie) {
+            resultText.textContent += ' В словах может скрываться ложный след.';
+          }
+        } catch (error) {
+          resultText.textContent = error.message;
+        } finally {
+          actions.querySelectorAll('button').forEach(b => b.disabled = false);
+        }
+      }));
+    });
+    modalBody.appendChild(actions);
+  }
+
+  async function showOraclePanel() {
+    openGamePanel('Оракул Скриптория');
+    panelText('Одна загадка в сутки по времени UTC. За верный ответ свеча пополнится на 20%.');
+    try {
+      const data = await gameApi('/oracle');
+      if (data.completed) {
+        panelText(data.correct ? 'Сегодня ты уже ответил верно. Оракул вернётся завтра.' : 'Попытка на сегодня использована. Новая загадка появится завтра.', 'panel-result');
+        return;
+      }
+      panelText(data.puzzle.question, 'panel-result');
+      const answer = panelInput('Твой ответ');
+      const status = panelText('Подумай над хрониками Константинополя.', 'panel-copy');
+      const submit = panelButton('Ответить Оракулу', async () => {
+        submit.disabled = true;
+        try {
+          const result = await gameApi('/oracle/answer', 'POST', { answer: answer.value });
+          status.textContent = result.message || (result.correct ? 'Верно!' : 'Не угадано.');
+          if (result.candle !== undefined) {
+            gameMeta.candle = result.candle;
+            renderGameHud();
+          }
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+      modalBody.appendChild(submit);
+    } catch (error) {
+      panelText(error.message, 'panel-result');
+    }
+  }
+
+  function showFactionsPanel() {
+    openGamePanel('Баланс сил');
+    panelText('Решения в расследовании постепенно меняют расположение трёх сторон.');
+    const factions = [
+      ['palaiologos','Императорский двор'],
+      ['church','Церковь'],
+      ['conspirators','Заговорщики']
+    ];
+    factions.forEach(([id,label]) => {
+      const value = Math.max(-100, Math.min(100, Number(gameMeta.trust?.[id]) || 0));
+      const row = document.createElement('div');
+      row.className = 'clue-item';
+      const title = document.createElement('b');
+      title.textContent = label + ' · ' + (value > 0 ? '+' : '') + value;
+      const track = document.createElement('div');
+      track.style.cssText = 'height:6px;background:rgba(255,255,255,.1);border-radius:8px;overflow:hidden;margin-top:7px;';
+      const fill = document.createElement('div');
+      fill.style.cssText = 'height:100%;width:' + ((value + 100) / 2) + '%;background:linear-gradient(90deg,#7c3327,#d9ad5f);';
+      track.appendChild(fill); row.append(title,track); modalBody.appendChild(row);
+    });
+  }
+
+  function showSealsPanel() {
+    openGamePanel('Реликварий');
+    panelText('Печати сохраняются между главами. Их эффекты будут применяться к соответствующим проверкам.');
+    const seals = [
+      ['scribe_eye','Око Переписчика','Отмечает ложь в ответах NPC.'],
+      ['truth_ink','Чернила Правды','Один раз за главу отменяют фатальный выбор.'],
+      ['chronograph','Хронограф','Снижает расход свечи на действия.']
+    ];
+    seals.forEach(([id,name,description]) => {
+      const level = Math.max(0, Math.min(3, Number(gameMeta.seals?.[id]) || 0));
+      const item = document.createElement('div');
+      item.className = 'clue-item';
+      const title = document.createElement('b');
+      title.textContent = name + ' · уровень ' + level;
+      const desc = document.createElement('span');
+      desc.textContent = description;
+      item.append(title,desc);
+      modalBody.appendChild(item);
+    });
+  }
+
+  toolDeduction.onclick = showDeductionBoard;
+  toolCipher.onclick = showCipherPanel;
+  toolNpc.onclick = showNpcPanel;
+  toolOracle.onclick = showOraclePanel;
+  toolFactions.onclick = showFactionsPanel;
+  toolSeals.onclick = showSealsPanel;
+
   function setEmotion(emotion) {
     state.emotion = emotion;
     layers.forEach(img => img.classList.toggle('active', img.dataset.emotion === emotion));
