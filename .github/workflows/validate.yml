@@ -1,0 +1,41 @@
+name: Validate Scriptorium
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - feature/chronicles-expansion
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Python syntax
+        run: python -m py_compile bot.py game_api.py
+      - name: Extract and check inline JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>([\s\S]*?)</script>", html, flags=re.I)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline application script, found {len(scripts)}")
+          Path("/tmp/scriptorium.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/scriptorium.js
+      - name: Check required migration files
+        run: |
+          test -s supabase/migrations/20261221_chronicles_expansion.sql
+          test -s supabase/migrations/20261222_investigation_systems.sql
+          test -s supabase/migrations/20261221011111_investigation_foreign_key_indexes.sql
+          test -s supabase/migrations/20261221011224_oracle_candle_relight.sql
+          test -s supabase/migrations/20261221011254_deduction_suspicion_ending_balance.sql
