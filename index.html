@@ -2593,6 +2593,23 @@
     }
 
     if (choice.action === 'reset_book') {
+      if (tg?.initData) {
+        try {
+          const resetResult = await gameApi('/book/reset', 'POST', {});
+          Object.assign(gameMeta, resetResult.state || {});
+          renderGameHud();
+        } catch (error) {
+          openGamePanel('Не удалось начать заново');
+          panelText(error.message, 'panel-result');
+          return;
+        }
+      } else {
+        gameMeta.candle = 100;
+        gameMeta.dark_clues = false;
+        gameMeta.suspicion = 0;
+        gameMeta.trust = { palaiologos: 0, church: 0, conspirators: 0 };
+        gameMeta.truth_ink_used = false;
+      }
       state.scene = 's0_prologue';
       state.clues = [];
       state.branchesDone = { ...DEFAULT_BRANCHES };
