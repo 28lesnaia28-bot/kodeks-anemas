@@ -17,7 +17,7 @@
 ## Порядок включения
 
 1. Открой Supabase → SQL Editor → New query.
-2. Эти миграции уже применены к действующему проекту `kodeks-anemas`: `20261221_chronicles_expansion.sql`, `20261222_investigation_systems.sql` и `20261221011111_investigation_foreign_key_indexes.sql`. Не запускай их повторно вручную.
+2. Эти миграции уже применены к действующему проекту `kodeks-anemas`: `20261221_chronicles_expansion.sql`, `20261222_investigation_systems.sql` и `20261221011111_investigation_foreign_key_indexes.sql`, `20261221011224_oracle_candle_relight.sql` и `20261221011254_deduction_suspicion_ending_balance.sql`. Не запускай их повторно вручную.
 3. В Supabase → Project Settings → API найди **service_role secret key**. Это секрет сервера. Не вставляй его в `index.html`, GitHub, переписку или публичные файлы.
 4. В Render → сервис `kodeks-anemas` → Environment добавь:
    - `SUPABASE_URL=https://pohvdmrkyiqtbhqjipld.supabase.co`
