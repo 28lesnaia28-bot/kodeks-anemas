@@ -135,11 +135,14 @@ begin
   if current_candle < p_amount then return jsonb_build_object('ok',false,'candle',current_candle); end if;
   current_candle := current_candle - p_amount;
   current_state := jsonb_set(current_state,'{candle}',to_jsonb(current_candle),true);
+  if current_candle=0 and coalesce((current_state->>'dark_clues')::boolean,false)=false then
+    current_state := jsonb_set(current_state,'{suspicion}',to_jsonb(least(100,coalesce((current_state->>'suspicion')::integer,0)+10)),true);
+  end if;
   current_state := jsonb_set(current_state,'{dark_clues}',to_jsonb(current_candle=0),true);
   current_state := jsonb_set(current_state,'{last_candle_reason}',to_jsonb(left(coalesce(p_reason,'action'),40)),true);
   update public.player_game_state set state=current_state, updated_at=now()
   where user_id=p_user_id and book_id='anemas';
-  return jsonb_build_object('ok',true,'candle',current_candle,'dark_clues',current_candle=0);
+  return jsonb_build_object('ok',true,'candle',current_candle,'dark_clues',current_candle=0,'suspicion',coalesce((current_state->>'suspicion')::integer,0));
 end $$;
 
 create or replace function public.scriptorium_answer_oracle(p_user_id bigint, p_puzzle_date date, p_puzzle_id text, p_answer_hash text)
