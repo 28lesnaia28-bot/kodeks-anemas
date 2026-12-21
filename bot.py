@@ -8,10 +8,32 @@ DEFAULT_WEBAPP = "https://28lesnaia28-bot.github.io/kodeks-anemas/"
 WEBAPP_URL = (os.environ.get("WEBAPP_URL") or "").strip() or DEFAULT_WEBAPP
 RENDER_URL = (os.environ.get("RENDER_EXTERNAL_URL") or "").strip()
 WEBHOOK_SECRET = (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "https://pohvdmrkyiqtbhqjipl.supabase.co").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
 
 app = Flask(__name__)
 from game_api import game_api
 app.register_blueprint(game_api)
+
+
+def register_referral(invitee_id, referrer_id):
+    if not SUPABASE_SERVICE_ROLE_KEY or not invitee_id or invitee_id == referrer_id:
+        return
+    try:
+        requests.post(
+            f"{SUPABASE_URL}/rest/v1/referrals",
+            params={"on_conflict": "invitee_id"},
+            json={"invitee_id": invitee_id, "referrer_id": referrer_id, "status": "started"},
+            headers={
+                "apikey": SUPABASE_SERVICE_ROLE_KEY,
+                "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+                "Content-Type": "application/json",
+                "Prefer": "resolution=ignore-duplicates,return=minimal",
+            },
+            timeout=8,
+        )
+    except requests.RequestException as exc:
+        print(f"Referral registration failed: {exc}", flush=True)
 
 
 def tg_api(method, payload):
@@ -45,11 +67,9 @@ def webhook():
         parts = message["text"].split(maxsplit=1)
         referral = parts[1].strip() if len(parts) > 1 else ""
         if re.fullmatch(r"ref_\d{1,20}", referral):
-            # Registration of the referral is performed by the authenticated game API
-            # after the invitee opens the Mini App; no reward is granted from a bot command.
-            webapp_url = f"{WEBAPP_URL}?startapp={referral}"
-        else:
-            webapp_url = WEBAPP_URL
+            referrer_id = int(referral[4:])
+            register_referral(int(sender.get("id", 0)), referrer_id)
+        webapp_url = WEBAPP_URL
         greeting = (
             f"Здравствуй, {name}.\n\n"
             "Это «Скрипторий» — архив интерактивных исторических детективов.\n"
