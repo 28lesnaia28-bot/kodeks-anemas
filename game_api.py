@@ -117,6 +117,63 @@ def health():
     return jsonify({"ok": True, "service": "scriptorium-game-api"})
 
 
+
+@game_api.get("/progress")
+def get_progress():
+    user_id = _user_id()
+    book_id = request.args.get("book_id", "anemas")
+    if book_id != "anemas":
+        raise ApiError("Неизвестная книга.")
+    rows = _db("GET", "player_progress", {
+        "user_id": f"eq.{user_id}", "book_id": "eq.{book_id}",
+        "select": "scene,clues,branches_done,updated_at"
+    }) or []
+    if not rows:
+        return jsonify({"ok": True, "progress": None})
+    row = rows[0]
+    return jsonify({"ok": True, "progress": {
+        "scene": row.get("scene") or "s0_prologue",
+        "clues": row.get("clues") or [],
+        "branchesDone": row.get("branches_done") or {},
+        "updatedAt": int(datetime.fromisoformat(row["updated_at"].replace("Z","+00:00")).timestamp()*1000)
+            if row.get("updated_at") else 0
+    }})
+
+
+@game_api.put("/progress")
+def put_progress():
+    user_id = _user_id()
+    body = request.get_json(silent=True) or {}
+    book_id = str(body.get("book_id", "anemas"))
+    if book_id != "anemas":
+        raise ApiError("Неизвестная книга.")
+    scene = body.get("scene", "s0_prologue")
+    if not isinstance(scene, str) or not scene or len(scene) > 80:
+        raise ApiError("Некорректная сцена.")
+    clues = body.get("clues", [])
+    allowed_clues = {
+        "Воск на изломе и надрезанное звено цепи",
+        "Печать с императорским вензелем",
+        "Подделка: слишком свежий пергамент",
+        "След тяжёлой перчатки",
+        "Записка с шифром на латыни и греческом",
+        "Слова сторожа у Золотых ворот",
+    }
+    if not isinstance(clues, list) or len(clues) > 6 or any(c not in allowed_clues for c in clues):
+        raise ApiError("Некорректный архив улик.")
+    branches = body.get("branchesDone", {})
+    allowed_branches = {"khartsmen", "grigory", "soranzo", "gate"}
+    if not isinstance(branches, dict) or set(branches) - allowed_branches or any(type(v) is not bool for v in branches.values()):
+        raise ApiError("Некорректные отметки расследования.")
+    updated_at = datetime.now(timezone.utc).isoformat()
+    _db("POST", "player_progress", payload={
+        "user_id": user_id, "book_id": book_id, "scene": scene,
+        "clues": clues, "branches_done": branches, "updated_at": updated_at
+    }, params={"on_conflict": "user_id,book_id"},
+       prefer="resolution=merge-duplicates,return=minimal")
+    return jsonify({"ok": True, "updated_at": updated_at})
+
+
 @game_api.get("/state")
 def get_state():
     user_id = _user_id()
