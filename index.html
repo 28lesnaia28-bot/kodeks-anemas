@@ -999,6 +999,7 @@
           const result = await response.json();
           gameMeta.candle = result.candle;
           gameMeta.dark_clues = Boolean(result.dark_clues);
+          gameMeta.suspicion = Number(result.suspicion ?? gameMeta.suspicion) || 0;
           renderGameHud();
           await saveGameMeta();
           return;
