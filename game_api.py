@@ -211,3 +211,82 @@ def referral_stats():
     return jsonify({"ok": True, "invited": len(rows),
                     "qualified": sum(r["status"] in ("qualified", "rewarded") for r in rows),
                     "rewarded": sum(r["status"] == "rewarded" for r in rows)})
+
+
+@game_api.post("/deduction/link")
+def deduction_link():
+    user_id = _user_id()
+    body = request.get_json(silent=True) or {}
+    clue_a = str(body.get("clue_a", "")).upper()
+    clue_b = str(body.get("clue_b", "")).upper()
+    allowed = {"WAX", "SEAL", "FAKE", "GLOVE", "CIPHER", "WITNESS"}
+    if clue_a not in allowed or clue_b not in allowed or clue_a == clue_b:
+        raise ApiError("Выбери две разные улики из архива.")
+    result = _rpc("scriptorium_link_clues", {
+        "p_user_id": user_id, "p_clue_a": clue_a, "p_clue_b": clue_b
+    })
+    return jsonify(result)
+
+
+@game_api.get("/cipher")
+def cipher_list():
+    _user_id()
+    rows = _db("GET", "cipher_puzzles", {
+        "active": "eq.true",
+        "select": "id,title,ciphertext,alphabet",
+        "order": "id.asc"
+    }) or []
+    return jsonify({"ok": True, "puzzles": rows})
+
+
+@game_api.post("/cipher/solve")
+def cipher_solve():
+    user_id = _user_id()
+    body = request.get_json(silent=True) or {}
+    puzzle_id = str(body.get("puzzle_id", ""))[:48]
+    answer = str(body.get("answer", "")).strip().casefold()
+    shift = body.get("shift")
+    if not puzzle_id or not answer or len(answer) > 160:
+        raise ApiError("Введи расшифрованную фразу.")
+    if not isinstance(shift, int) or shift < 1 or shift > 25:
+        raise ApiError("Выбери сдвиг от 1 до 25.")
+    result = _rpc("scriptorium_solve_cipher", {
+        "p_user_id": user_id,
+        "p_puzzle_id": puzzle_id,
+        "p_answer_hash": hashlib.sha256(answer.encode("utf-8")).hexdigest(),
+        "p_shift": shift
+    })
+    return jsonify(result)
+
+
+@game_api.post("/npc/interrogate")
+def npc_interrogate():
+    user_id = _user_id()
+    body = request.get_json(silent=True) or {}
+    npc_id = str(body.get("npc_id", ""))[:48]
+    tone = str(body.get("tone", ""))
+    if npc_id not in {"khartsmen", "grigory", "soranzo"}:
+        raise ApiError("Неизвестный собеседник.")
+    if tone not in {"pressure", "bribe", "scripture"}:
+        raise ApiError("Выбери способ допроса.")
+    result = _rpc("scriptorium_interrogate", {
+        "p_user_id": user_id, "p_npc_id": npc_id, "p_tone": tone
+    })
+    # The hidden type and correct tone are never returned by the API.
+    return jsonify(result)
+
+
+@game_api.post("/factions/update")
+def faction_update():
+    user_id = _user_id()
+    body = request.get_json(silent=True) or {}
+    faction = str(body.get("faction", ""))
+    delta = body.get("delta")
+    if faction not in {"palaiologos", "church", "conspirators"}:
+        raise ApiError("Неизвестная сторона конфликта.")
+    if not isinstance(delta, int) or delta < -20 or delta > 20:
+        raise ApiError("Недопустимое изменение доверия.")
+    result = _rpc("scriptorium_update_faction", {
+        "p_user_id": user_id, "p_faction": faction, "p_delta": delta
+    })
+    return jsonify(result)
