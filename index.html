@@ -2196,9 +2196,9 @@
         state.branchesDone[choice.markBranch] = true;
       }
       state.updatedAt = Date.now();
-      if (choice.next === 's1_discovery') await qualifyReferral();
       renderScene(choice.next);
       await saveCloud();
+      if (choice.next === 's1_discovery') await qualifyReferral();
     }
   }
 
