@@ -992,6 +992,9 @@
       if (saved && typeof saved === 'object') {
         gameMeta.candle = Math.max(0, Math.min(100, Number(saved.candle ?? 100)));
         gameMeta.dark_clues = Boolean(saved.dark_clues);
+        gameMeta.suspicion = Number(saved.suspicion) || 0;
+        gameMeta.wax = Number(saved.wax) || 0;
+        gameMeta.truth_ink_used = Boolean(saved.truth_ink_used);
         gameMeta.trust = { ...gameMeta.trust, ...(saved.trust || {}) };
         gameMeta.seals = saved.seals || {};
         gameMeta.updatedAt = Number(saved.updatedAt) || Date.now();
@@ -2339,6 +2342,7 @@
           if (result.clue_id) addRewardClue(result.clue_id);
           if (result.faction && result.trust !== undefined) gameMeta.trust[result.faction] = result.trust;
           if (result.suspicion !== undefined) gameMeta.suspicion = result.suspicion;
+          await saveGameMeta();
           if (result.lie && Number(gameMeta.seals?.scribe_eye || 0) > 0) {
             resultText.textContent += ' Око Переписчика замечает: ЭТО ЛОЖЬ.';
           } else if (result.lie) {
