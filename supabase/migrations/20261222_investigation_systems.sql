@@ -204,7 +204,7 @@ begin
   select state into current_state from public.player_game_state
     where user_id=p_user_id and book_id='anemas' for update;
   chronograph_level := coalesce((current_state->'seals'->>'chronograph')::integer,0);
-  actual_cost := case when chronograph_level>0 then greatest(1,ceil(p_amount*0.7)::integer) else p_amount end;
+  actual_cost := case when chronograph_level>0 then greatest(1,round(p_amount*0.7)::integer) else p_amount end;
   current_candle := greatest(0,least(100,coalesce((current_state->>'candle')::integer,100)));
   if current_candle<actual_cost then
     return jsonb_build_object('ok',false,'candle',current_candle,'cost',actual_cost);
