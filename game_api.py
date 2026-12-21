@@ -290,3 +290,12 @@ def faction_update():
         "p_user_id": user_id, "p_faction": faction, "p_delta": delta
     })
     return jsonify(result)
+
+
+@game_api.post("/seals/truth-ink")
+def use_truth_ink():
+    user_id = _user_id()
+    result = _rpc("scriptorium_use_truth_ink", {"p_user_id": user_id})
+    if not result.get("ok"):
+        raise ApiError(result.get("message", "Печать недоступна."), 409)
+    return jsonify(result)
