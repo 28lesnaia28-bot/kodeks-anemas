@@ -303,5 +303,17 @@ def use_truth_ink():
 @game_api.post("/ending/resolve")
 def resolve_ending():
     user_id = _user_id()
+    progress = _db("GET", "player_progress", {
+        "user_id": f"eq.{user_id}", "book_id": "eq.anemas", "select": "scene"
+    }) or []
+    if not progress or progress[0].get("scene") != "e_epilogue":
+        raise ApiError("Сначала дойди до эпилога расследования.", 409)
     result = _rpc("scriptorium_resolve_ending", {"p_user_id": user_id})
+    return jsonify(result)
+
+
+@game_api.post("/book/reset")
+def reset_book():
+    user_id = _user_id()
+    result = _rpc("scriptorium_reset_book", {"p_user_id": user_id})
     return jsonify(result)
