@@ -30,8 +30,12 @@ def _verify_init_data(raw):
     received_hash = values.pop("hash", None)
     if not received_hash:
         raise ApiError("Invalid Telegram authorization", 401)
-    auth_date = int(values.get("auth_date", "0") or 0)
-    if auth_date <= 0 or abs(int(time.time()) - auth_date) > 86400:
+    try:
+        auth_date = int(values.get("auth_date", "0") or 0)
+    except ValueError:
+        raise ApiError("Invalid Telegram authorization", 401)
+    now = int(time.time())
+    if auth_date <= 0 or now - auth_date > 86400 or auth_date > now + 60:
         raise ApiError("Telegram authorization expired", 401)
     data_check = "\n".join(f"{k}={v}" for k, v in sorted(values.items()))
     secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
@@ -48,6 +52,30 @@ def _verify_init_data(raw):
 
 def _user_id():
     return _verify_init_data(request.headers.get("X-Telegram-Init-Data", ""))
+
+
+
+def _rpc(name, payload):
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        raise ApiError("Game API is not configured on the server", 503)
+    headers = {
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "Content-Type": "application/json",
+    }
+    try:
+        response = requests.post(
+            f"{SUPABASE_URL}/rest/v1/rpc/{name}",
+            json=payload, headers=headers, timeout=8
+        )
+    except requests.RequestException:
+        raise ApiError("Database temporarily unavailable", 503)
+    if response.status_code >= 400:
+        raise ApiError("Database operation failed", 503)
+    try:
+        return response.json()
+    except ValueError:
+        return {}
 
 
 def _db(method, table, *, params=None, payload=None, prefer=None):
@@ -96,21 +124,6 @@ def get_state():
         "user_id": f"eq.{user_id}", "book_id": f"eq.{book_id}", "select": "state,updated_at"
     }) or []
     return jsonify({"ok": True, "state": rows[0]["state"] if rows else {}})
-
-
-@game_api.put("/state")
-def put_state():
-    user_id = _user_id()
-    body = request.get_json(silent=True) or {}
-    book_id = str(body.get("book_id", "anemas"))[:48]
-    state = body.get("state")
-    if not isinstance(state, dict) or len(json.dumps(state)) > 24000:
-        raise ApiError("Invalid game state")
-    _db("POST", "player_game_state", payload={
-        "user_id": user_id, "book_id": book_id, "state": state,
-        "updated_at": datetime.now(timezone.utc).isoformat()
-    }, params={"on_conflict": "user_id,book_id"}, prefer="resolution=merge-duplicates,return=minimal")
-    return jsonify({"ok": True})
 
 
 @game_api.post("/candle/spend")
@@ -177,25 +190,14 @@ def oracle_answer():
 
 
 
-@game_api.post("/referrals/register")
-def register_referral():
-    invitee_id = _user_id()
-    start_param = _verified_start_param()
-    match = __import__("re").fullmatch(r"ref_(\\d{1,20})", start_param or "")
-    if not match:
-        return jsonify({"ok": True, "registered": False})
-    referrer_id = int(match.group(1))
-    if referrer_id == invitee_id:
-        return jsonify({"ok": True, "registered": False})
-    _db("POST", "referrals", payload={
-        "invitee_id": invitee_id, "referrer_id": referrer_id, "status": "started"
-    }, params={"on_conflict": "invitee_id"}, prefer="resolution=ignore-duplicates,return=minimal")
-    return jsonify({"ok": True, "registered": True})
-
-
 @game_api.post("/referrals/qualify")
 def qualify_referral():
     user_id = _user_id()
+    progress = _db("GET", "player_progress", {
+        "user_id": f"eq.{user_id}", "book_id": "eq.anemas", "select": "scene"
+    }) or []
+    if not progress or progress[0].get("scene") in ("", "shelf", "s0_prologue"):
+        raise ApiError("Сначала начни расследование", 409)
     result = _rpc("scriptorium_qualify_referral", {"p_invitee_id": user_id})
     return jsonify(result)
 
