@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Скрипторий · Хроники</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0d0905;
@@ -950,15 +949,6 @@
     try { tg?.HapticFeedback?.impactOccurred?.(type); } catch (e) {}
   }
 
-  // ===== Supabase =====
-  const SUPABASE_URL = 'https://pohvdmrkyiqtbhqjipl.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_DD7gdet0ZXALH0a_NoaRhQ_vh8qrgUh';
-  let supabaseClient = null;
-  try {
-    if (window.supabase) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  } catch (e) {}
-
-  const userId = tg?.initDataUnsafe?.user?.id || 999999999;
   const STORAGE_KEY = 'anemas_progress_v9';
   const TG_CLOUD_KEY = 'anemas_progress_v9';
   const BOOK_ID = 'anemas';
@@ -1482,33 +1472,16 @@
     const payload = serialize();
     saveLocal();
     saveTgCloud();
-    if (!supabaseClient) return;
+    if (!tg?.initData) return;
     try {
-      const res = await withTimeout(
-        supabaseClient.from('player_progress').upsert({
-          user_id: userId,
-          book_id: BOOK_ID,
-          scene: payload.scene,
-          clues: payload.clues,
-          branches_done: payload.branchesDone,
-          updated_at: new Date(payload.updatedAt).toISOString()
-        }, { onConflict: 'user_id,book_id' }),
-        2200
-      );
-      if (res.error) throw res.error;
-    } catch (err1) {
-      try {
-        await withTimeout(
-          supabaseClient.from('player_progress').upsert({
-            user_id: userId,
-            scene: payload.scene,
-            clues: payload.clues,
-            branches_done: payload.branchesDone,
-            updated_at: new Date(payload.updatedAt).toISOString()
-          }, { onConflict: 'user_id' }),
-          1800
-        );
-      } catch (err2) {}
+      await gameApi('/progress', 'PUT', {
+        book_id: BOOK_ID,
+        scene: payload.scene,
+        clues: payload.clues,
+        branchesDone: payload.branchesDone
+      });
+    } catch (error) {
+      console.warn('Не удалось сохранить прогресс в архив:', error.message);
     }
   }
 
@@ -1516,22 +1489,13 @@
     const candidates = [];
     const tgData = await loadTgCloud();
     if (tgData) candidates.push(tgData);
-    if (supabaseClient) {
+    if (tg?.initData) {
       try {
-        const res = await withTimeout(
-          supabaseClient.from('player_progress').select('*')
-            .eq('user_id', userId).eq('book_id', BOOK_ID).maybeSingle(),
-          2200
-        );
-        if (!res.error && res.data) {
-          candidates.push({
-            scene: res.data.scene,
-            clues: res.data.clues,
-            branchesDone: res.data.branches_done,
-            updatedAt: new Date(res.data.updated_at).getTime()
-          });
-        }
-      } catch (e) {}
+        const response = await gameApi('/progress?book_id=' + encodeURIComponent(BOOK_ID));
+        if (response.progress) candidates.push(response.progress);
+      } catch (error) {
+        console.warn('Не удалось загрузить прогресс из архива:', error.message);
+      }
     }
     if (!candidates.length) return null;
     candidates.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
