@@ -162,7 +162,7 @@ begin
     game_state := jsonb_set(game_state,'{suspicion}',to_jsonb(least(100,coalesce((game_state->>'suspicion')::integer,0)+5)),true);
   end if;
   update public.player_game_state set state=game_state,updated_at=now() where user_id=p_user_id and book_id='anemas';
-  return jsonb_build_object('ok',true,'correct',is_right,'lie',not is_right,
+  return jsonb_build_object('ok',true,'correct',is_right,'lie',(not is_right and eye_level>0),
     'message',case when is_right then npc.reward_text else npc.failure_text end,
     'clue_id',case when is_right then npc.reward_clue else npc.false_clue end);
 end $$;
@@ -225,7 +225,7 @@ end $$;
 -- Trust is changed by the outcome of an NPC interrogation, not by arbitrary client edits.
 create or replace function public.scriptorium_interrogate(p_user_id bigint,p_npc_id text,p_tone text)
 returns jsonb language plpgsql security definer set search_path=public as $$
-declare npc record; is_right boolean; label text; game_state jsonb; faction_name text; delta integer; trust_value integer;
+declare npc record; is_right boolean; label text; game_state jsonb; faction_name text; delta integer; trust_value integer; eye_level integer;
 begin
   if p_tone not in ('pressure','bribe','scripture') then raise exception 'invalid_tone'; end if;
   select * into npc from public.npc_profiles where id=p_npc_id;
@@ -252,6 +252,7 @@ begin
   insert into public.player_game_state(user_id,book_id,state)
     values(p_user_id,'anemas','{"candle":100,"trust":{}}') on conflict(user_id,book_id) do nothing;
   select state into game_state from public.player_game_state where user_id=p_user_id and book_id='anemas' for update;
+  eye_level := coalesce((game_state->'seals'->>'scribe_eye')::integer,0);
   faction_name := case p_npc_id when 'khartsmen' then 'palaiologos' when 'grigory' then 'church' else 'conspirators' end;
   delta := case when is_right then 5 else -3 end;
   game_state := jsonb_set(game_state,'{trust}',coalesce(game_state->'trust','{}'::jsonb),true);
