@@ -1012,14 +1012,6 @@
   async function saveGameMeta() {
     gameMeta.updatedAt = Date.now();
     try { localStorage.setItem(GAME_META_KEY, JSON.stringify(gameMeta)); } catch (e) {}
-    if (!tg?.initData) return;
-    try {
-      await fetch('https://kodeks-anemas.onrender.com/api/state', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg.initData },
-        body: JSON.stringify({ book_id: BOOK_ID, state: gameMeta })
-      });
-    } catch (e) {}
   }
 
 
