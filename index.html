@@ -2084,6 +2084,7 @@
   }
 
   async function showReferralStats() {
+    await loadGameMetaCloud();
     if (!tg?.initData || !tg?.initDataUnsafe?.user?.id) {
       modalBody.textContent = 'Гонцы доступны внутри Telegram.';
       modal.classList.add('open');
@@ -2128,6 +2129,7 @@
 
   // ===== Игровые инструменты второго этапа =====
   const modalTitleEl = document.getElementById('modal-title');
+  const toolsRow = document.getElementById('tools-row');
   const toolDeduction = document.getElementById('tool-deduction');
   const toolCipher = document.getElementById('tool-cipher');
   const toolNpc = document.getElementById('tool-npc');
@@ -2471,6 +2473,7 @@
       AudioEngine.setMode('story');
     }
 
+    if (toolsRow) toolsRow.style.display = isShelfView ? 'none' : 'flex';
     btnShelf.style.display = isShelfView ? 'none' : 'inline-block';
     btnBack.style.display = (!isShelfView && state.history.length > 0) ? 'inline-block' : 'none';
 
