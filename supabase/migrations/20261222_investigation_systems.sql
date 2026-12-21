@@ -99,13 +99,13 @@ end $$;
 
 create or replace function public.scriptorium_solve_cipher(p_user_id bigint,p_puzzle_id text,p_answer_hash text,p_shift integer)
 returns jsonb language plpgsql security definer set search_path=public as $$
-declare puzzle record; inserted integer; label text; current_state jsonb;
+declare puzzle record; inserted integer; label text; current_state jsonb; spend_result jsonb;
 begin
   select * into puzzle from public.cipher_puzzles where id=p_puzzle_id and active=true;
   if puzzle.id is null then raise exception 'puzzle_not_found'; end if;
   if p_shift<>puzzle.shift or p_answer_hash<>puzzle.answer_hash then
-    perform public.scriptorium_spend_candle(p_user_id,5,'wrong_cipher');
-    return jsonb_build_object('ok',false,'correct',false,'message','Шифр не поддался. Свеча стала короче.');
+    spend_result := public.scriptorium_spend_candle(p_user_id,5,'wrong_cipher');
+    return jsonb_build_object('ok',false,'correct',false,'candle',spend_result->'candle','message','Шифр не поддался. Свеча стала короче.');
   end if;
   insert into public.cipher_completions(user_id,puzzle_id) values(p_user_id,p_puzzle_id)
   on conflict(user_id,puzzle_id) do nothing;
@@ -264,7 +264,7 @@ begin
   return jsonb_build_object('ok',true,'correct',is_right,'lie',not is_right,
     'message',case when is_right then npc.reward_text else npc.failure_text end,
     'clue_id',case when is_right then npc.reward_clue else npc.false_clue end,
-    'faction',faction_name,'trust',trust_value);
+    'faction',faction_name,'trust',trust_value,'suspicion',coalesce((game_state->>'suspicion')::integer,0));
 end $$;
 
 create or replace function public.scriptorium_use_truth_ink(p_user_id bigint)
