@@ -927,7 +927,7 @@
   const TG_CLOUD_KEY = 'anemas_progress_v9';
   const BOOK_ID = 'anemas';
   const GAME_META_KEY = 'scriptorium_game_meta_v1';
-  const gameMeta = { candle: 100, dark_clues: false, trust: { palaiologos: 0, church: 0, conspirators: 0 }, seals: {}, updatedAt: Date.now() };
+  const gameMeta = { candle: 100, dark_clues: false, suspicion: 0, trust: { palaiologos: 0, church: 0, conspirators: 0 }, seals: {}, wax: 0, updatedAt: Date.now() };
   const gameHud = document.getElementById('game-hud');
   const candleFill = document.getElementById('hud-candle-fill');
   const candleValue = document.getElementById('hud-candle-value');
@@ -979,6 +979,34 @@
         renderGameHud();
       }
     } catch (e) {}
+  }
+
+  async function spendCandle(amount = 3, reason = 'investigation') {
+    const current = Math.max(0, Math.min(100, Number(gameMeta.candle) || 0));
+    if (tg?.initData && current >= amount) {
+      try {
+        const response = await fetch('https://kodeks-anemas.onrender.com/api/candle/spend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg.initData },
+          body: JSON.stringify({ amount, reason })
+        });
+        if (response.ok) {
+          const result = await response.json();
+          gameMeta.candle = result.candle;
+          gameMeta.dark_clues = Boolean(result.dark_clues);
+          renderGameHud();
+          await saveGameMeta();
+          return;
+        }
+      } catch (e) {}
+    }
+    gameMeta.candle = Math.max(0, current - amount);
+    if (gameMeta.candle === 0 && !gameMeta.dark_clues) {
+      gameMeta.dark_clues = true;
+      gameMeta.suspicion = Math.min(100, (Number(gameMeta.suspicion) || 0) + 10);
+    }
+    renderGameHud();
+    await saveGameMeta();
   }
 
   async function saveGameMeta() {
