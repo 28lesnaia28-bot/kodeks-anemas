@@ -375,3 +375,44 @@ end $$;
 
 revoke all on function public.scriptorium_apply_faction_choice(bigint,text) from public,anon,authenticated;
 grant execute on function public.scriptorium_apply_faction_choice(bigint,text) to service_role;
+
+
+create or replace function public.scriptorium_resolve_ending(p_user_id bigint)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare game_state jsonb; progress_row record; emperor integer; church_trust integer; conspiracy integer;
+  suspicion integer; candle integer; ending_key text; clues jsonb; branches jsonb;
+begin
+  insert into public.player_game_state(user_id,book_id,state)
+    values(p_user_id,'anemas','{"candle":100,"trust":{}}') on conflict(user_id,book_id) do nothing;
+  select state into game_state from public.player_game_state
+    where user_id=p_user_id and book_id='anemas' for update;
+  select clues,branches_done into clues,branches from public.player_progress
+    where user_id=p_user_id and book_id='anemas';
+  emperor := coalesce((game_state->'trust'->>'palaiologos')::integer,0);
+  church_trust := coalesce((game_state->'trust'->>'church')::integer,0);
+  conspiracy := coalesce((game_state->'trust'->>'conspirators')::integer,0);
+  suspicion := coalesce((game_state->>'suspicion')::integer,0);
+  candle := coalesce((game_state->>'candle')::integer,100);
+
+  ending_key := game_state->>'ending';
+  if ending_key is null then
+    if suspicion>=60 or (candle=0 and emperor<0 and church_trust<0) then
+      ending_key := 'scribe_madness';
+    elsif emperor>=10 and church_trust>=5 and coalesce((branches->>'gate')::boolean,false) then
+      ending_key := 'city_rescue';
+    elsif conspiracy>=10 and coalesce(clues,'[]'::jsonb) @> jsonb_build_array('Записка с шифром на латыни и греческом') then
+      ending_key := 'secret_treaty';
+    else
+      ending_key := 'ashes_manuscripts';
+    end if;
+    game_state := jsonb_set(game_state,'{ending}',to_jsonb(ending_key),true);
+    game_state := jsonb_set(game_state,'{ending_at}',to_jsonb(now()),true);
+    update public.player_game_state set state=game_state,updated_at=now()
+      where user_id=p_user_id and book_id='anemas';
+  end if;
+  return jsonb_build_object('ok',true,'ending',ending_key,
+    'trust',jsonb_build_object('palaiologos',emperor,'church',church_trust,'conspirators',conspiracy));
+end $$;
+
+revoke all on function public.scriptorium_resolve_ending(bigint) from public,anon,authenticated;
+grant execute on function public.scriptorium_resolve_ending(bigint) to service_role;
