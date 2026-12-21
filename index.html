@@ -2134,7 +2134,7 @@
       return;
     }
 
-    if (choice.next) {
+    if (choice.next && !scenes[choice.next]?.shelf) {\n      await spendCandle(3, 'story_choice');\n    }\n\n    if (choice.next) {
       if (!scenes[choice.next]?.shelf && state.scene && !scenes[state.scene]?.shelf) {
         state.history.push(state.scene);
         if (state.history.length > 20) state.history.shift();
