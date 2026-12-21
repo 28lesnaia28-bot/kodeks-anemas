@@ -2250,6 +2250,7 @@
           gameMeta.candle = result.candle;
           renderGameHud();
         }
+        if (result.suspicion !== undefined) gameMeta.suspicion = Number(result.suspicion) || 0;
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -2406,7 +2407,8 @@
     }
   }
 
-  function showFactionsPanel() {
+  async function showFactionsPanel() {
+    await loadGameMetaCloud();
     openGamePanel('Баланс сил');
     panelText('Решения в расследовании постепенно меняют расположение трёх сторон.');
     const factions = [
@@ -2428,7 +2430,8 @@
     });
   }
 
-  function showSealsPanel() {
+  async function showSealsPanel() {
+    await loadGameMetaCloud();
     openGamePanel('Реликварий');
     panelText('Печати сохраняются между главами. Их эффекты будут применяться к соответствующим проверкам.');
     const seals = [
