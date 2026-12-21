@@ -191,3 +191,100 @@ grant execute on function public.scriptorium_link_clues(bigint,text,text) to ser
 grant execute on function public.scriptorium_solve_cipher(bigint,text,text,integer) to service_role;
 grant execute on function public.scriptorium_interrogate(bigint,text,text) to service_role;
 grant execute on function public.scriptorium_update_faction(bigint,text,integer) to service_role;
+
+
+-- Chronograph: reduce action candle costs by 30% when owned.
+create or replace function public.scriptorium_spend_candle(p_user_id bigint,p_amount integer,p_reason text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare current_state jsonb; current_candle integer; actual_cost integer; chronograph_level integer;
+begin
+  if p_amount<1 or p_amount>10 then raise exception 'invalid_amount'; end if;
+  insert into public.player_game_state(user_id,book_id,state)
+    values(p_user_id,'anemas','{"candle":100,"seals":{}}') on conflict(user_id,book_id) do nothing;
+  select state into current_state from public.player_game_state
+    where user_id=p_user_id and book_id='anemas' for update;
+  chronograph_level := coalesce((current_state->'seals'->>'chronograph')::integer,0);
+  actual_cost := case when chronograph_level>0 then greatest(1,ceil(p_amount*0.7)::integer) else p_amount end;
+  current_candle := greatest(0,least(100,coalesce((current_state->>'candle')::integer,100)));
+  if current_candle<actual_cost then
+    return jsonb_build_object('ok',false,'candle',current_candle,'cost',actual_cost);
+  end if;
+  current_candle := current_candle-actual_cost;
+  current_state := jsonb_set(current_state,'{candle}',to_jsonb(current_candle),true);
+  if current_candle=0 and coalesce((current_state->>'dark_clues')::boolean,false)=false then
+    current_state := jsonb_set(current_state,'{suspicion}',to_jsonb(least(100,coalesce((current_state->>'suspicion')::integer,0)+10)),true);
+  end if;
+  current_state := jsonb_set(current_state,'{dark_clues}',to_jsonb(current_candle=0),true);
+  current_state := jsonb_set(current_state,'{last_candle_reason}',to_jsonb(left(coalesce(p_reason,'action'),40)),true);
+  update public.player_game_state set state=current_state,updated_at=now()
+    where user_id=p_user_id and book_id='anemas';
+  return jsonb_build_object('ok',true,'candle',current_candle,'dark_clues',current_candle=0,
+    'suspicion',coalesce((current_state->>'suspicion')::integer,0),'cost',actual_cost);
+end $$;
+
+-- Trust is changed by the outcome of an NPC interrogation, not by arbitrary client edits.
+create or replace function public.scriptorium_interrogate(p_user_id bigint,p_npc_id text,p_tone text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare npc record; is_right boolean; label text; game_state jsonb; faction_name text; delta integer; trust_value integer;
+begin
+  if p_tone not in ('pressure','bribe','scripture') then raise exception 'invalid_tone'; end if;
+  select * into npc from public.npc_profiles where id=p_npc_id;
+  if npc.id is null then raise exception 'npc_not_found'; end if;
+  insert into public.npc_interrogations(user_id,npc_id,tone,outcome)
+    values(p_user_id,p_npc_id,p_tone,case when p_tone=npc.correct_tone then 'truth' else 'lie' end)
+    on conflict(user_id,npc_id) do nothing;
+  if not found then return jsonb_build_object('ok',true,'already_done',true,'message','Ты уже провёл этот допрос.'); end if;
+  is_right := p_tone=npc.correct_tone;
+  label := case when is_right then npc.reward_clue else npc.false_clue end;
+  label := case label
+    when 'WAX' then 'Воск на изломе и надрезанное звено цепи'
+    when 'SEAL' then 'Печать с императорским вензелем'
+    when 'FAKE' then 'Подделка: слишком свежий пергамент'
+    when 'GLOVE' then 'След тяжёлой перчатки'
+    when 'CIPHER' then 'Записка с шифром на латыни и греческом'
+    when 'WITNESS' then 'Слова сторожа у Золотых ворот' else null end;
+  if label is not null then
+    update public.player_progress set clues=case when coalesce(clues,'[]'::jsonb) @> jsonb_build_array(label)
+      then coalesce(clues,'[]'::jsonb) else coalesce(clues,'[]'::jsonb)||jsonb_build_array(label) end,
+      updated_at=now()
+      where user_id=p_user_id and book_id='anemas';
+  end if;
+  insert into public.player_game_state(user_id,book_id,state)
+    values(p_user_id,'anemas','{"candle":100,"trust":{}}') on conflict(user_id,book_id) do nothing;
+  select state into game_state from public.player_game_state where user_id=p_user_id and book_id='anemas' for update;
+  faction_name := case p_npc_id when 'khartsmen' then 'palaiologos' when 'grigory' then 'church' else 'conspirators' end;
+  delta := case when is_right then 5 else -3 end;
+  game_state := jsonb_set(game_state,'{trust}',coalesce(game_state->'trust','{}'::jsonb),true);
+  trust_value := greatest(-100,least(100,coalesce((game_state->'trust'->>faction_name)::integer,0)+delta));
+  game_state := jsonb_set(game_state,array['trust',faction_name],to_jsonb(trust_value),true);
+  if not is_right then
+    game_state := jsonb_set(game_state,'{suspicion}',to_jsonb(least(100,coalesce((game_state->>'suspicion')::integer,0)+5)),true);
+  end if;
+  update public.player_game_state set state=game_state,updated_at=now() where user_id=p_user_id and book_id='anemas';
+  return jsonb_build_object('ok',true,'correct',is_right,'lie',not is_right,
+    'message',case when is_right then npc.reward_text else npc.failure_text end,
+    'clue_id',case when is_right then npc.reward_clue else npc.false_clue end,
+    'faction',faction_name,'trust',trust_value);
+end $$;
+
+create or replace function public.scriptorium_use_truth_ink(p_user_id bigint)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare game_state jsonb; seal_level integer;
+begin
+  insert into public.player_game_state(user_id,book_id,state)
+    values(p_user_id,'anemas','{"candle":100,"seals":{}}') on conflict(user_id,book_id) do nothing;
+  select state into game_state from public.player_game_state
+    where user_id=p_user_id and book_id='anemas' for update;
+  seal_level := coalesce((game_state->'seals'->>'truth_ink')::integer,0);
+  if seal_level<1 then return jsonb_build_object('ok',false,'message','Чернил Правды нет в реликварии.'); end if;
+  if coalesce((game_state->>'truth_ink_used')::boolean,false) then
+    return jsonb_build_object('ok',false,'message','Чернила Правды уже использованы в этой главе.');
+  end if;
+  game_state := jsonb_set(game_state,'{truth_ink_used}','true'::jsonb,true);
+  update public.player_game_state set state=game_state,updated_at=now()
+    where user_id=p_user_id and book_id='anemas';
+  return jsonb_build_object('ok',true,'message','Чернила Правды отменили фатальный выбор.');
+end $$;
+
+revoke all on function public.scriptorium_use_truth_ink(bigint) from public,anon,authenticated;
+grant execute on function public.scriptorium_use_truth_ink(bigint) to service_role;
