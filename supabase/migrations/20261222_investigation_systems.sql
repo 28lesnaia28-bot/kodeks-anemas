@@ -30,7 +30,7 @@ on conflict (id) do update set hidden_type=excluded.hidden_type,correct_tone=exc
   reward_text=excluded.reward_text,failure_text=excluded.failure_text;
 
 create or replace function public.scriptorium_link_clues(p_user_id bigint,p_clue_a text,p_clue_b text)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare a text; b text; clue_a_label text; clue_b_label text; pair record; pair_found boolean := false;
   game_state jsonb; links jsonb; branch_name text; clue_label text; spend_result jsonb;
 begin
@@ -92,13 +92,23 @@ begin
     when 'GLOVE' then 'След тяжёлой перчатки'
     when 'CIPHER' then 'Записка с шифром на латыни и греческом'
     when 'WITNESS' then 'Слова сторожа у Золотых ворот' else null end;
+  if clue_label is not null or branch_name is not null then
+    update public.player_progress p set
+      clues = case when clue_label is null then coalesce(p.clues,'[]'::jsonb)
+        when coalesce(p.clues,'[]'::jsonb) @> jsonb_build_array(clue_label) then coalesce(p.clues,'[]'::jsonb)
+        else coalesce(p.clues,'[]'::jsonb) || jsonb_build_array(clue_label) end,
+      branches_done = case when branch_name is null then coalesce(p.branches_done,'{}'::jsonb)
+        else jsonb_set(coalesce(p.branches_done,'{}'::jsonb),array[branch_name],'true'::jsonb,true) end,
+      updated_at=now()
+    where p.user_id=p_user_id and p.book_id='anemas';
+  end if;
   update public.player_game_state set state=game_state,updated_at=now()
     where user_id=p_user_id and book_id='anemas';
   return jsonb_build_object('ok',true,'correct',true,'message',pair.result_text,'unlocks_branch',branch_name);
 end $$;
 
 create or replace function public.scriptorium_solve_cipher(p_user_id bigint,p_puzzle_id text,p_answer_hash text,p_shift integer)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare puzzle record; inserted integer; label text; current_state jsonb; spend_result jsonb;
 begin
   select * into puzzle from public.cipher_puzzles where id=p_puzzle_id and active=true;
@@ -130,7 +140,7 @@ begin
 end $$;
 
 create or replace function public.scriptorium_interrogate(p_user_id bigint,p_npc_id text,p_tone text)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare npc record; inserted integer; is_right boolean; label text; game_state jsonb;
 begin
   if p_tone not in ('pressure','bribe','scripture') then raise exception 'invalid_tone'; end if;
@@ -168,7 +178,7 @@ begin
 end $$;
 
 create or replace function public.scriptorium_update_faction(p_user_id bigint,p_faction text,p_delta integer)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare game_state jsonb; trust_value integer;
 begin
   if p_faction not in ('palaiologos','church','conspirators') or p_delta < -20 or p_delta > 20 then
@@ -195,7 +205,7 @@ grant execute on function public.scriptorium_update_faction(bigint,text,integer)
 
 -- Chronograph: reduce action candle costs by 30% when owned.
 create or replace function public.scriptorium_spend_candle(p_user_id bigint,p_amount integer,p_reason text)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare current_state jsonb; current_candle integer; actual_cost integer; chronograph_level integer;
 begin
   if p_amount<1 or p_amount>10 then raise exception 'invalid_amount'; end if;
@@ -224,7 +234,7 @@ end $$;
 
 -- Trust is changed by the outcome of an NPC interrogation, not by arbitrary client edits.
 create or replace function public.scriptorium_interrogate(p_user_id bigint,p_npc_id text,p_tone text)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare npc record; is_right boolean; label text; game_state jsonb; faction_name text; delta integer; trust_value integer; eye_level integer;
 begin
   if p_tone not in ('pressure','bribe','scripture') then raise exception 'invalid_tone'; end if;
@@ -269,7 +279,7 @@ begin
 end $$;
 
 create or replace function public.scriptorium_use_truth_ink(p_user_id bigint)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare game_state jsonb; seal_level integer;
 begin
   insert into public.player_game_state(user_id,book_id,state)
@@ -294,7 +304,7 @@ grant execute on function public.scriptorium_use_truth_ink(bigint) to service_ro
 -- Re-declare referral reward routine so it also works for existing game-state rows
 -- where the seals object has not been initialized yet.
 create or replace function public.scriptorium_qualify_referral(p_invitee_id bigint)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare referrer bigint; seal_name text; inviter_state jsonb; invitee_state jsonb; seal_level integer;
 begin
   update public.referrals set status='qualified',qualified_at=now()
@@ -347,7 +357,7 @@ create table if not exists public.faction_events (
 alter table public.faction_events enable row level security;
 
 create or replace function public.scriptorium_apply_faction_choice(p_user_id bigint,p_choice_id text)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare faction_name text; trust_delta integer; game_state jsonb; trust_value integer;
 begin
   faction_name := case p_choice_id
@@ -378,7 +388,7 @@ grant execute on function public.scriptorium_apply_faction_choice(bigint,text) t
 
 
 create or replace function public.scriptorium_resolve_ending(p_user_id bigint)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare game_state jsonb; progress_row record; emperor integer; church_trust integer; conspiracy integer;
   suspicion integer; candle integer; ending_key text; clues jsonb; branches jsonb;
 begin
@@ -419,7 +429,7 @@ grant execute on function public.scriptorium_resolve_ending(bigint) to service_r
 
 
 create or replace function public.scriptorium_reset_book(p_user_id bigint)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare current_state jsonb; new_state jsonb;
 begin
   insert into public.player_game_state(user_id,book_id,state)
@@ -433,6 +443,9 @@ begin
     'wax',coalesce(current_state->'wax','0'::jsonb),
     'truth_ink_used',false,'completed_links','[]'::jsonb,'branchesDone','{}'::jsonb
   );
+  delete from public.cipher_completions where user_id=p_user_id;
+  delete from public.npc_interrogations where user_id=p_user_id;
+  delete from public.faction_events where user_id=p_user_id;
   update public.player_game_state set state=new_state,updated_at=now()
     where user_id=p_user_id and book_id='anemas';
   return jsonb_build_object('ok',true,'state',new_state);
@@ -440,3 +453,8 @@ end $$;
 
 revoke all on function public.scriptorium_reset_book(bigint) from public,anon,authenticated;
 grant execute on function public.scriptorium_reset_book(bigint) to service_role;
+
+
+-- Explicit server-only access to the faction idempotency ledger.
+revoke all on table public.faction_events from anon, authenticated;
+grant select, insert, update, delete on table public.faction_events to service_role;
