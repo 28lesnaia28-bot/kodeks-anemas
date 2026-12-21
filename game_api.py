@@ -121,21 +121,12 @@ def spend_candle():
     reason = str(body.get("reason", "action"))[:40]
     if not isinstance(amount, int) or amount < 1 or amount > 10:
         raise ApiError("Invalid candle cost")
-    rows = _db("GET", "player_game_state", {
-        "user_id": f"eq.{user_id}", "book_id": "eq.anemas", "select": "state"
-    }) or []
-    state = rows[0]["state"] if rows else {}
-    candle = max(0, min(100, int(state.get("candle", 100))))
-    if candle < amount:
+    result = _rpc("scriptorium_spend_candle", {
+        "p_user_id": user_id, "p_amount": amount, "p_reason": reason
+    })
+    if not result.get("ok"):
         raise ApiError("Свеча погасла. Найди масло или новую свечу.", 409)
-    state["candle"] = candle - amount
-    state["last_candle_reason"] = reason
-    state["candle_updated_at"] = datetime.now(timezone.utc).isoformat()
-    _db("POST", "player_game_state", payload={
-        "user_id": user_id, "book_id": "anemas", "state": state,
-        "updated_at": datetime.now(timezone.utc).isoformat()
-    }, params={"on_conflict": "user_id,book_id"}, prefer="resolution=merge-duplicates,return=minimal")
-    return jsonify({"ok": True, "candle": state["candle"], "dark_clues": state["candle"] == 0})
+    return jsonify(result)
 
 
 def _daily_puzzle(user_id):
@@ -174,21 +165,32 @@ def oracle_answer():
     today, attempt, puzzle = _daily_puzzle(user_id)
     if attempt:
         raise ApiError("Сегодня загадка уже решена или попытка использована", 409)
-    rows = _db("GET", "oracle_puzzles", {
-        "id": f"eq.{puzzle['id']}", "select": "id,answer_hash,reward"
-    }) or []
-    if not rows:
-        raise ApiError("Загадка недоступна", 503)
-    expected = rows[0]["answer_hash"]
     actual = hashlib.sha256(answer.encode("utf-8")).hexdigest()
-    correct = hmac.compare_digest(actual, expected)
-    _db("POST", "oracle_attempts", payload={
-        "user_id": user_id, "puzzle_date": today, "puzzle_id": puzzle["id"],
-        "is_correct": correct, "reward_granted": False
-    }, prefer="return=minimal")
-    return jsonify({"ok": True, "correct": correct,
-                    "message": "Ответ верен. Награда будет внесена в инвентарь." if correct
-                    else "Ответ не совпал. Оракул ждёт тебя завтра."})
+    result = _rpc("scriptorium_answer_oracle", {
+        "p_user_id": user_id, "p_puzzle_date": today,
+        "p_puzzle_id": puzzle["id"], "p_answer_hash": actual
+    })
+    if result.get("already_used"):
+        raise ApiError("Сегодня загадка уже решена или попытка использована", 409)
+    result["message"] = "Ответ верен. Свеча пополнена на 20%." if result.get("correct") else "Ответ не совпал. Оракул ждёт тебя завтра."
+    return jsonify(result)
+
+
+
+@game_api.post("/referrals/register")
+def register_referral():
+    invitee_id = _user_id()
+    start_param = _verified_start_param()
+    match = __import__("re").fullmatch(r"ref_(\\d{1,20})", start_param or "")
+    if not match:
+        return jsonify({"ok": True, "registered": False})
+    referrer_id = int(match.group(1))
+    if referrer_id == invitee_id:
+        return jsonify({"ok": True, "registered": False})
+    _db("POST", "referrals", payload={
+        "invitee_id": invitee_id, "referrer_id": referrer_id, "status": "started"
+    }, params={"on_conflict": "invitee_id"}, prefer="resolution=ignore-duplicates,return=minimal")
+    return jsonify({"ok": True, "registered": True})
 
 
 @game_api.post("/referrals/qualify")
