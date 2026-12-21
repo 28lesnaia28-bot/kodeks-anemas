@@ -36,3 +36,6 @@ jobs:
         run: |
           test -s supabase/migrations/20261221_chronicles_expansion.sql
           test -s supabase/migrations/20261222_investigation_systems.sql
+          test -s supabase/migrations/20261221011111_investigation_foreign_key_indexes.sql
+          test -s supabase/migrations/20261221011224_oracle_candle_relight.sql
+          test -s supabase/migrations/20261221011254_deduction_suspicion_ending_balance.sql
