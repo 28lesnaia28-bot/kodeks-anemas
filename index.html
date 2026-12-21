@@ -844,7 +844,7 @@
     <div id="nav-row">
       <div class="nav-left">
         <button class="nav-btn" id="btn-shelf" style="display:none;">🏠 Полка</button>
-        <button class="nav-btn" id="btn-back" style="display:none;">← Назад</button>
+        <button class="nav-btn" id="btn-back" style="display:none;">← Назад</button>\n        <button class="nav-btn" id="btn-referral">✉ Гонцы</button>
       </div>
       <div class="nav-right">
         <button class="nav-btn" id="btn-sound">🔊 Звук: вкл</button>
@@ -2031,6 +2031,59 @@
   const layers = document.querySelectorAll('.portrait-layer');
   const btnShelf = document.getElementById('btn-shelf');
   const btnBack = document.getElementById('btn-back');
+  const btnReferral = document.getElementById('btn-referral');
+
+  async function qualifyReferral() {
+    if (!tg?.initData) return;
+    try {
+      await fetch('https://kodeks-anemas.onrender.com/api/referrals/qualify', {
+        method: 'POST',
+        headers: { 'X-Telegram-Init-Data': tg.initData }
+      });
+    } catch (e) {}
+  }
+
+  async function showReferralStats() {
+    if (!tg?.initData || !tg?.initDataUnsafe?.user?.id) {
+      modalBody.textContent = 'Гонцы доступны внутри Telegram.';
+      modal.classList.add('open');
+      return;
+    }
+    const invite = 'https://t.me/scriptorium_chronicles_bot?start=ref_' + tg.initDataUnsafe.user.id;
+    let stats = { invited: 0, qualified: 0, rewarded: 0 };
+    try {
+      const response = await fetch('https://kodeks-anemas.onrender.com/api/referrals', {
+        headers: { 'X-Telegram-Init-Data': tg.initData }
+      });
+      if (response.ok) stats = (await response.json());
+    } catch (e) {}
+    modalBody.innerHTML = '';
+    const p = document.createElement('p');
+    p.className = 'clue-item';
+    p.innerHTML = '<b>Твои гонцы</b><span>Приглашено: ' + (stats.invited || 0) +
+      '<br>Дошли до первого расследования: ' + (stats.qualified || 0) +
+      '<br>Награды выданы: ' + (stats.rewarded || 0) + '</span>';
+    const link = document.createElement('p');
+    link.className = 'clue-item';
+    link.innerHTML = '<b>Пригласительная ссылка</b><span></span>';
+    link.querySelector('span').textContent = invite;
+    const copy = document.createElement('button');
+    copy.id = 'modal-close';
+    copy.textContent = 'Скопировать ссылку';
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(invite); copy.textContent = 'Ссылка скопирована'; }
+      catch (e) { tg?.openTelegramLink?.('https://t.me/share/url?url=' + encodeURIComponent(invite)); }
+    };
+    modalBody.append(p, link, copy);
+    modal.classList.add('open');
+  }
+
+  btnReferral.onclick = () => {
+    AudioEngine.unlock();
+    AudioEngine.playSfx('click');
+    showReferralStats();
+  };
+
 
   function setEmotion(emotion) {
     state.emotion = emotion;
