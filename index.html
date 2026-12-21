@@ -2391,6 +2391,7 @@
           status.textContent = result.message || (result.correct ? 'Верно!' : 'Не угадано.');
           if (result.candle !== undefined) {
             gameMeta.candle = result.candle;
+            gameMeta.dark_clues = Boolean(result.dark_clues);
             renderGameHud();
           }
         } catch (error) {
