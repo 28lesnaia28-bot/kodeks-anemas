@@ -31,7 +31,7 @@ on conflict (id) do update set hidden_type=excluded.hidden_type,correct_tone=exc
 
 create or replace function public.scriptorium_link_clues(p_user_id bigint,p_clue_a text,p_clue_b text)
 returns jsonb language plpgsql security definer set search_path=public as $$
-declare a text; b text; clue_a_label text; clue_b_label text; pair record;
+declare a text; b text; clue_a_label text; clue_b_label text; pair record; pair_found boolean := false;
   game_state jsonb; links jsonb; branch_name text; clue_label text; spend_result jsonb;
 begin
   if p_clue_a=p_clue_b then return jsonb_build_object('ok',false,'message','Нужны две разные улики.'); end if;
@@ -61,15 +61,16 @@ begin
   end if;
 
   select * into pair from public.clue_links where clue_a_id=a and clue_b_id=b;
+  pair_found := found;
   insert into public.player_game_state(user_id,book_id,state)
-  values(p_user_id,'anemas','{"candle":100,"completed_links":[]}') on conflict(user_id,book_id) do nothing;
+  values(p_user_id,'anemas','{"candle":100,"completed_links":[],"branchesDone":{}}') on conflict(user_id,book_id) do nothing;
   select state into game_state from public.player_game_state where user_id=p_user_id and book_id='anemas' for update;
   links := coalesce(game_state->'completed_links','[]'::jsonb);
   if links @> jsonb_build_array(a||'+'||b) then
     return jsonb_build_object('ok',true,'already_done',true,'message','Эта связь уже занесена в архив.');
   end if;
 
-  if pair.id is null then
+  if not pair_found then
     spend_result := public.scriptorium_spend_candle(p_user_id,2,'wrong_deduction');
     if not coalesce((spend_result->>'ok')::boolean,false) then
       return jsonb_build_object('ok',false,'message','Связь не сходится. Свеча уже погасла.');
@@ -81,6 +82,7 @@ begin
   game_state := jsonb_set(game_state,'{completed_links}',links,true);
   branch_name := pair.unlocks_branch;
   if branch_name is not null then
+    game_state := jsonb_set(game_state,'{branchesDone}',coalesce(game_state->'branchesDone','{}'::jsonb),true);
     game_state := jsonb_set(game_state,array['branchesDone',branch_name],'true'::jsonb,true);
   end if;
   clue_label := case pair.reward_clue_id
