@@ -122,7 +122,7 @@ insert into public.oracle_puzzles (id, question, answer_hash, reward) values
 on conflict (id) do nothing;
 
 create or replace function public.scriptorium_spend_candle(p_user_id bigint, p_amount integer, p_reason text)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare current_state jsonb; current_candle integer;
 begin
   if p_amount < 1 or p_amount > 10 then raise exception 'invalid_amount'; end if;
@@ -146,7 +146,7 @@ begin
 end $$;
 
 create or replace function public.scriptorium_answer_oracle(p_user_id bigint, p_puzzle_date date, p_puzzle_id text, p_answer_hash text)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare expected_hash text; reward_data jsonb; current_state jsonb; current_candle integer; is_right boolean;
 begin
   select answer_hash,reward into expected_hash,reward_data from public.oracle_puzzles
@@ -182,7 +182,7 @@ grant execute on function public.scriptorium_spend_candle(bigint,integer,text) t
 grant execute on function public.scriptorium_answer_oracle(bigint,date,text,text) to service_role;
 
 create or replace function public.scriptorium_qualify_referral(p_invitee_id bigint)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare referrer bigint; seal_name text; inviter_state jsonb; invitee_state jsonb;
 begin
   update public.referrals set status='qualified', qualified_at=now()
@@ -226,3 +226,24 @@ end $$;
 
 revoke all on function public.scriptorium_qualify_referral(bigint) from public, anon, authenticated;
 grant execute on function public.scriptorium_qualify_referral(bigint) to service_role;
+
+
+-- Preserve the legacy progress table but move all client access behind the
+-- Telegram-verified Flask API. The old permissive policies are no longer needed.
+drop policy if exists "Allow anon all" on public.player_progress;
+drop policy if exists "Allow authenticated all" on public.player_progress;
+revoke all on table public.player_progress from anon, authenticated;
+grant select, insert, update, delete on table public.player_progress to service_role;
+
+-- New game tables are server-only. Explicit grants are required on projects
+-- where automatic Data API exposure of newly created tables is disabled.
+revoke all on table public.player_game_state, public.clue_links,
+  public.oracle_puzzles, public.oracle_attempts, public.cipher_puzzles,
+  public.cipher_completions, public.npc_profiles, public.npc_interrogations,
+  public.referrals, public.reward_ledger from anon, authenticated;
+grant select, insert, update, delete on table public.player_game_state,
+  public.clue_links, public.oracle_puzzles, public.oracle_attempts,
+  public.cipher_puzzles, public.cipher_completions, public.npc_profiles,
+  public.npc_interrogations, public.referrals, public.reward_ledger to service_role;
+grant usage, select on sequence public.clue_links_id_seq, public.reward_ledger_id_seq to service_role;
+revoke all on sequence public.clue_links_id_seq, public.reward_ledger_id_seq from anon, authenticated;
