@@ -314,6 +314,25 @@
       );
     }
 
+    /* ===== HUD игровых ресурсов ===== */
+    #game-hud {
+      display: none;
+      margin: 0 12px 8px;
+      padding: 9px 12px;
+      border: 1px solid rgba(217,173,95,.28);
+      border-radius: 12px;
+      background: linear-gradient(110deg, rgba(91,55,22,.35), rgba(15,10,6,.86));
+      box-shadow: inset 0 1px rgba(255,235,190,.05);
+    }
+    #game-hud.visible { display: block; }
+    .hud-candle-row { display:flex; align-items:center; gap:10px; }
+    .hud-candle-icon { font-size:19px; filter: drop-shadow(0 0 7px rgba(255,177,70,.55)); }
+    .hud-candle-track { height:7px; flex:1; background:rgba(255,255,255,.09); border-radius:99px; overflow:hidden; }
+    #hud-candle-fill { height:100%; width:100%; border-radius:99px; background:linear-gradient(90deg,#9c5424,#e9bd69); transition:width .35s ease,background .35s ease; }
+    #hud-candle-value { color:var(--gold); font-size:12px; min-width:36px; text-align:right; font-variant-numeric:tabular-nums; }
+    #hud-candle-note { color:var(--muted); font-size:11px; margin:5px 0 0 29px; line-height:1.35; }
+    #hud-candle-note.low { color:#e4a36a; }
+    #hud-candle-note.empty { color:#e18a72; }
     #story-panel {
       flex: 1;
       display: flex;
@@ -907,6 +926,75 @@
   const STORAGE_KEY = 'anemas_progress_v9';
   const TG_CLOUD_KEY = 'anemas_progress_v9';
   const BOOK_ID = 'anemas';
+  const GAME_META_KEY = 'scriptorium_game_meta_v1';
+  const gameMeta = { candle: 100, dark_clues: false, trust: { palaiologos: 0, church: 0, conspirators: 0 }, seals: {}, updatedAt: Date.now() };
+  const gameHud = document.getElementById('game-hud');
+  const candleFill = document.getElementById('hud-candle-fill');
+  const candleValue = document.getElementById('hud-candle-value');
+  const candleNote = document.getElementById('hud-candle-note');
+
+  function renderGameHud() {
+    if (!gameHud) return;
+    gameHud.classList.toggle('visible', !scenes[state.scene]?.shelf);
+    const value = Math.max(0, Math.min(100, Number(gameMeta.candle) || 0));
+    candleFill.style.width = value + '%';
+    candleFill.style.background = value <= 20
+      ? 'linear-gradient(90deg,#8b2922,#d46d45)'
+      : 'linear-gradient(90deg,#9c5424,#e9bd69)';
+    candleValue.textContent = value + '%';
+    candleNote.textContent = value === 0
+      ? 'Пламя погасло. Часть следов скрыта во тьме.'
+      : value <= 20 ? 'Пламя дрожит… масла почти не осталось.'
+      : 'Пламя хранит время расследования';
+    candleNote.classList.toggle('low', value > 0 && value <= 20);
+    candleNote.classList.toggle('empty', value === 0);
+  }
+
+  function loadGameMetaLocal() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(GAME_META_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        gameMeta.candle = Math.max(0, Math.min(100, Number(saved.candle ?? 100)));
+        gameMeta.dark_clues = Boolean(saved.dark_clues);
+        gameMeta.trust = { ...gameMeta.trust, ...(saved.trust || {}) };
+        gameMeta.seals = saved.seals || {};
+        gameMeta.updatedAt = Number(saved.updatedAt) || Date.now();
+      }
+    } catch (e) {}
+    renderGameHud();
+  }
+
+  async function loadGameMetaCloud() {
+    if (!tg?.initData || !supabaseClient) return;
+    try {
+      const response = await fetch('https://kodeks-anemas.onrender.com/api/state?book_id=' + encodeURIComponent(BOOK_ID), {
+        headers: { 'X-Telegram-Init-Data': tg.initData }
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data.ok && data.state && typeof data.state === 'object') {
+        Object.assign(gameMeta, data.state);
+        gameMeta.candle = Math.max(0, Math.min(100, Number(gameMeta.candle ?? 100)));
+        localStorage.setItem(GAME_META_KEY, JSON.stringify(gameMeta));
+        renderGameHud();
+      }
+    } catch (e) {}
+  }
+
+  async function saveGameMeta() {
+    gameMeta.updatedAt = Date.now();
+    try { localStorage.setItem(GAME_META_KEY, JSON.stringify(gameMeta)); } catch (e) {}
+    if (!tg?.initData) return;
+    try {
+      await fetch('https://kodeks-anemas.onrender.com/api/state', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg.initData },
+        body: JSON.stringify({ book_id: BOOK_ID, state: gameMeta })
+      });
+    } catch (e) {}
+  }
+
+
 
   // ===== Аудиодвижок =====
   const AudioEngine = (() => {
@@ -1975,7 +2063,7 @@
       choicesEl.appendChild(btn);
     });
 
-    if (scene.sfxOnEnter && !opts.silent) {
+    renderGameHud();\n\n    if (scene.sfxOnEnter && !opts.silent) {
       AudioEngine.playSfx(scene.sfxOnEnter);
     }
   }
@@ -2067,7 +2155,7 @@
   // ===== Запуск =====
   async function boot() {
     AudioEngine.initAssets();
-    const local = loadLocal();
+    loadGameMetaLocal();\n    const local = loadLocal();
     if (local) applyData(local);
 
     if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
@@ -2079,7 +2167,7 @@
     }
 
     try {
-      const cloud = await loadCloud();
+      await loadGameMetaCloud();\n      const cloud = await loadCloud();
       if (cloud && (cloud.updatedAt || 0) >= (state.updatedAt || 0)) {
         applyData(cloud);
         if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
