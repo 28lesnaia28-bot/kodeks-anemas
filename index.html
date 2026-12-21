@@ -840,7 +840,7 @@
     </div>
   </div>
 
-  <div id="story-panel">
+  <div id="story-panel">\n    <div id="game-hud" aria-live="polite">\n      <div class="hud-candle-row"><span class="hud-candle-icon">🕯</span><div class="hud-candle-track"><div id="hud-candle-fill"></div></div><span id="hud-candle-value">100%</span></div>\n      <div id="hud-candle-note">Пламя хранит время расследования</div>\n    </div>
     <div id="nav-row">
       <div class="nav-left">
         <button class="nav-btn" id="btn-shelf" style="display:none;">🏠 Полка</button>
@@ -965,7 +965,7 @@
   }
 
   async function loadGameMetaCloud() {
-    if (!tg?.initData || !supabaseClient) return;
+    if (!tg?.initData) return;
     try {
       const response = await fetch('https://kodeks-anemas.onrender.com/api/state?book_id=' + encodeURIComponent(BOOK_ID), {
         headers: { 'X-Telegram-Init-Data': tg.initData }
