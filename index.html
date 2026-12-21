@@ -2068,7 +2068,7 @@
     link.innerHTML = '<b>Пригласительная ссылка</b><span></span>';
     link.querySelector('span').textContent = invite;
     const copy = document.createElement('button');
-    copy.id = 'modal-close';
+    copy.className = 'choice-btn gold';
     copy.textContent = 'Скопировать ссылку';
     copy.onclick = async () => {
       try { await navigator.clipboard.writeText(invite); copy.textContent = 'Ссылка скопирована'; }
