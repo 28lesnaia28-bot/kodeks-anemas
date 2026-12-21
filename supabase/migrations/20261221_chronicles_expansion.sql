@@ -198,7 +198,8 @@ begin
   select state into inviter_state from public.player_game_state
   where user_id=referrer and book_id='anemas' for update;
   inviter_state := jsonb_set(inviter_state,'{wax}',to_jsonb(coalesce((inviter_state->>'wax')::integer,0)+1),true);
-  inviter_state := jsonb_set(inviter_state,array['seals',seal_name],to_jsonb(coalesce((inviter_state->'seals'->>seal_name)::integer,0)+1),true);
+  inviter_state := jsonb_set(inviter_state,'{seals}',coalesce(inviter_state->'seals','{}'::jsonb),true);
+  inviter_state := jsonb_set(inviter_state,array['seals',seal_name],to_jsonb(least(3,coalesce((inviter_state->'seals'->>seal_name)::integer,0)+1)),true);
   update public.player_game_state set state=inviter_state,updated_at=now()
   where user_id=referrer and book_id='anemas';
 
