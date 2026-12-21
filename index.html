@@ -2030,9 +2030,55 @@
 
 Ты остаёшься среди пепла с истиной, которую не всякий захочет прочесть.`,
       choices: [
-        { text: 'Поделиться историей с друзьями', action: 'share', gold: true },
+        { text: 'Узнать альтернативную судьбу архива', action: 'resolve_ending', gold: true },
+        { text: 'Поделиться историей с друзьями', action: 'share' },
         { text: 'Пройти главу заново', action: 'reset_book', subtle: true },
         { text: '← На полку хроник', next: 'shelf', subtle: true }
+      ]
+    },
+
+
+    ending_city_rescue: {
+      title: 'Альтернативный финал · Спасение города',
+      emotion: 'calm',
+      text: `Ты сумел соединить доверие дворца и Церкви. Сторож у Золотых ворот подтвердил путь, а переписчики вынесли пророчество к защитникам стен. В этой альтернативной хронике город получает передышку: ворота удержаны, а рукопись становится знаком единства, а не поводом для распри.
+
+Это вымышленная ветвь истории Скриптория; реальные исторические события 1453 года от этого не меняются.`,
+      choices: [
+        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', gold: true },
+        { text: 'Вернуться к эпилогу', next: 'e_epilogue', subtle: true }
+      ]
+    },
+
+    ending_secret_treaty: {
+      title: 'Альтернативный финал · Тайный договор',
+      emotion: 'suspicious',
+      text: `Ты понял цену молчания Соранцо и использовал её прежде, чем стало поздно. Через его людей заключён тайный договор: часть рукописей покидает город под видом торговых книг, а кодекс исчезает из дворцового тайника. Никто не знает, кому досталась последняя печать — и кто однажды потребует плату за спасённые страницы.
+
+Это вымышленная ветвь истории Скриптория; реальные исторические события 1453 года от этого не меняются.`,
+      choices: [
+        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', gold: true },
+        { text: 'Вернуться к эпилогу', next: 'e_epilogue', subtle: true }
+      ]
+    },
+
+    ending_ashes_manuscripts: {
+      title: 'Альтернативный финал · Пепел и рукописи',
+      emotion: 'calm',
+      text: `Ты не смог склонить ни одну из сторон к союзу. Но ты сделал то, ради чего жил: собрал учеников, упаковал хроники и спрятал копии в подземных нишах. Город пал, огонь поглотил скрипторий, однако рукописи пережили своих владельцев. История не сохранила стены — она сохранила память.`,
+      choices: [
+        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', gold: true },
+        { text: 'Вернуться к эпилогу', next: 'e_epilogue', subtle: true }
+      ]
+    },
+
+    ending_scribe_madness: {
+      title: 'Альтернативный финал · Безумие переписчика',
+      emotion: 'scared',
+      text: `Свеча погасла, и вместе с ней исчезла уверенность в собственных выводах. Ты больше не отличаешь настоящую печать от подделки, а каждый шорох кажется новым признанием. На полях рукописи ты снова и снова выводишь одно слово — «Анемас». Улики остались на столе, но связать их уже некому.`,
+      choices: [
+        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', gold: true },
+        { text: 'Вернуться к эпилогу', next: 'e_epilogue', subtle: true }
       ]
     },
 
@@ -2556,6 +2602,30 @@
       AudioEngine.playSfx('intro');
       renderScene('s0_prologue', { silent: true });
       await saveCloud();
+      return;
+    }
+
+
+    if (choice.action === 'resolve_ending') {
+      openGamePanel('Определение судьбы');
+      panelText('Архив сопоставляет твои решения, доверие сторон и собранные улики…');
+      try {
+        const result = await gameApi('/ending/resolve', 'POST', {});
+        const destinations = {
+          city_rescue: 'ending_city_rescue',
+          secret_treaty: 'ending_secret_treaty',
+          ashes_manuscripts: 'ending_ashes_manuscripts',
+          scribe_madness: 'ending_scribe_madness'
+        };
+        const target = destinations[result.ending];
+        if (!target || !scenes[target]) throw new Error('Не удалось определить судьбу рукописи.');
+        modal.classList.remove('open');
+        renderScene(target);
+        await saveCloud();
+      } catch (error) {
+        modalBody.replaceChildren();
+        panelText(error.message, 'panel-result');
+      }
       return;
     }
 
