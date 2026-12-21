@@ -1699,7 +1699,7 @@
       choices: [
         { text: 'Осмотреть его пюпитр и листы правки', next: 'a1b_papers' },
         { text: 'Попросить проводить тебя в подземелье Анемас', next: 'a2_trust_khartsmen', fatal: true },
-        { text: 'Надавить: «Ты видел вора, но боишься сказать»', next: 'a2_pressure_khartsmen', factionChange: { faction: 'palaiologos', delta: 5 } }
+        { text: 'Надавить: «Ты видел вора, но боишься сказать»', next: 'a2_pressure_khartsmen', factionChoice: 'khartsmen_pressure' }
       ]
     },
 
@@ -1765,7 +1765,7 @@
 Когда он всё же поворачивается, ты замечаешь на его подоле свежие пятна воска и каменной пыли, а в келье за его спиной — свежий след на полу у алтаря.`,
       choices: [
         { text: 'Спросить прямо, зачем он прятал кодекс под алтарём', next: 'b2_search_grigory' },
-        { text: 'Сделать вид, что доверяешь ему, и попросить показать тайник', next: 'b2_trust_grigory', fatal: true, factionChange: { faction: 'church', delta: 5 } }
+        { text: 'Сделать вид, что доверяешь ему, и попросить показать тайник', next: 'b2_trust_grigory', fatal: true, factionChoice: 'grigory_trust' }
       ]
     },
 
@@ -1829,7 +1829,7 @@
 Мимо по коридору проходит человек в надвинутом капюшоне и тяжёлой кожаной перчатке. Соранцо на миг перестаёт улыбаться, и ты ловишь его взгляд, брошенный вслед этому человеку.`,
       choices: [
         { text: 'Проследить за человеком в перчатке самому, тихо', next: 'c1b_tail' },
-        { text: 'Попросить Соранцо показать, куда ведёт след его людей', next: 'c2_trust_soranzo', fatal: true, factionChange: { faction: 'conspirators', delta: 5 } }
+        { text: 'Попросить Соранцо показать, куда ведёт след его людей', next: 'c2_trust_soranzo', fatal: true, factionChoice: 'soranzo_trust' }
       ]
     },
 
@@ -2587,9 +2587,9 @@
       state.updatedAt = Date.now();
       renderScene(choice.next);
       await saveCloud();
-      if (choice.factionChange) {
+      if (choice.factionChoice) {
         try {
-          const factionResult = await gameApi('/factions/update', 'POST', choice.factionChange);
+          const factionResult = await gameApi('/factions/choice', 'POST', { choice_id: choice.factionChoice });
           gameMeta.trust = { ...gameMeta.trust, [factionResult.faction]: factionResult.trust };
           await saveGameMeta();
         } catch (e) {}
