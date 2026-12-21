@@ -196,11 +196,8 @@ def register_referral():
 @game_api.post("/referrals/qualify")
 def qualify_referral():
     user_id = _user_id()
-    _db("PATCH", "referrals", params={
-        "invitee_id": f"eq.{user_id}", "status": "eq.started"
-    }, payload={"status": "qualified", "qualified_at": datetime.now(timezone.utc).isoformat()},
-       prefer="return=minimal")
-    return jsonify({"ok": True})
+    result = _rpc("scriptorium_qualify_referral", {"p_invitee_id": user_id})
+    return jsonify(result)
 
 
 @game_api.get("/referrals")
