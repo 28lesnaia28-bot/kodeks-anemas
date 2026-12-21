@@ -333,6 +333,29 @@
     #hud-candle-note { color:var(--muted); font-size:11px; margin:5px 0 0 29px; line-height:1.35; }
     #hud-candle-note.low { color:#e4a36a; }
     #hud-candle-note.empty { color:#e18a72; }
+    #tools-row {
+      display:flex; gap:7px; overflow-x:auto; padding:0 12px 8px;
+      scrollbar-width:none; flex-shrink:0;
+    }
+    #tools-row::-webkit-scrollbar { display:none; }
+    .tool-btn {
+      flex:0 0 auto; border:1px solid rgba(217,173,95,.32);
+      background:rgba(217,173,95,.075); color:var(--text);
+      border-radius:999px; padding:7px 10px; font:12px Georgia,serif;
+      white-space:nowrap; cursor:pointer;
+    }
+    .tool-btn:active { background:rgba(217,173,95,.22); }
+    .panel-copy { color:var(--muted); font-size:13px; line-height:1.5; margin:4px 0 12px; }
+    .panel-input {
+      width:100%; border:1px solid rgba(217,173,95,.35); border-radius:10px;
+      background:#0d0905; color:var(--text); padding:11px 12px;
+      font:15px Georgia,serif; margin:7px 0;
+    }
+    .panel-range { width:100%; accent-color:#d9ad5f; margin:10px 0; }
+    .panel-actions { display:flex; gap:7px; flex-wrap:wrap; margin:8px 0 12px; }
+    .panel-actions .choice-btn { flex:1 1 130px; }
+    .clue-pick.selected { border-color:#e4bd70; background:rgba(217,173,95,.22); }
+    .panel-result { border-left:2px solid var(--gold); padding:9px 11px; margin:10px 0; color:var(--text); background:rgba(240,228,205,.04); line-height:1.5; font-size:13px; }
     #story-panel {
       flex: 1;
       display: flex;
@@ -854,6 +877,14 @@
       <div class="nav-right">
         <button class="nav-btn" id="btn-sound">🔊 Звук: вкл</button>
       </div>
+    </div>
+    <div id="tools-row">
+      <button class="tool-btn" id="tool-deduction">🧩 Дедукция</button>
+      <button class="tool-btn" id="tool-cipher">🔐 Шифр</button>
+      <button class="tool-btn" id="tool-npc">🗣 Допрос</button>
+      <button class="tool-btn" id="tool-oracle">✦ Оракул</button>
+      <button class="tool-btn" id="tool-factions">⚖ Фракции</button>
+      <button class="tool-btn" id="tool-seals">🗝 Реликварий</button>
     </div>
     <div id="scene-title">Скрипторий</div>
     <div id="scene-text"></div>
