@@ -7,7 +7,7 @@ alter table public.clue_links add column if not exists reward_clue_id text;
 
 insert into public.clue_links (clue_a_id, clue_b_id, result_text, unlocks_branch, reward_clue_id) values
 ('SEAL','WITNESS','Печать и свидетель сходятся: человек с императорским перстнем прошёл к малому храму. Открыта ветка Золотых ворот.','gate',null),
-('WAX','GLOVE','Мягкий воск и тяжёлая перчатка указывают на человека, который работал в скриптории перед рассветом.','soranzo',null),
+('GLOVE','WAX','Мягкий воск и тяжёлая перчатка указывают на человека, который работал в скриптории перед рассветом.','soranzo',null),
 ('CIPHER','WITNESS','Записка и показания сторожа подтверждают маршрут к Золотым воротам.','gate',null),
 ('FAKE','SEAL','Подделка была отвлекающим манёвром: печать ведёт к дворцовой канцелярии.','khartsmen',null)
 on conflict (clue_a_id,clue_b_id) do update set
