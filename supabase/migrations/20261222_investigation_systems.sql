@@ -334,3 +334,44 @@ begin
     where invitee_id=p_invitee_id;
   return jsonb_build_object('ok',true,'rewarded',true,'seal',seal_name,'seal_level',seal_level);
 end $$;
+
+
+create table if not exists public.faction_events (
+  user_id bigint not null,
+  choice_id text not null,
+  faction_id text not null,
+  delta integer not null,
+  created_at timestamptz not null default now(),
+  primary key(user_id,choice_id)
+);
+alter table public.faction_events enable row level security;
+
+create or replace function public.scriptorium_apply_faction_choice(p_user_id bigint,p_choice_id text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare faction_name text; trust_delta integer; game_state jsonb; trust_value integer;
+begin
+  faction_name := case p_choice_id
+    when 'khartsmen_pressure' then 'palaiologos'
+    when 'grigory_trust' then 'church'
+    when 'soranzo_trust' then 'conspirators'
+    else null end;
+  if faction_name is null then raise exception 'unknown_choice'; end if;
+  trust_delta := 5;
+  insert into public.faction_events(user_id,choice_id,faction_id,delta)
+    values(p_user_id,p_choice_id,faction_name,trust_delta)
+    on conflict(user_id,choice_id) do nothing;
+  if not found then return jsonb_build_object('ok',true,'already_applied',true); end if;
+  insert into public.player_game_state(user_id,book_id,state)
+    values(p_user_id,'anemas','{"candle":100,"trust":{}}') on conflict(user_id,book_id) do nothing;
+  select state into game_state from public.player_game_state
+    where user_id=p_user_id and book_id='anemas' for update;
+  game_state := jsonb_set(game_state,'{trust}',coalesce(game_state->'trust','{}'::jsonb),true);
+  trust_value := greatest(-100,least(100,coalesce((game_state->'trust'->>faction_name)::integer,0)+trust_delta));
+  game_state := jsonb_set(game_state,array['trust',faction_name],to_jsonb(trust_value),true);
+  update public.player_game_state set state=game_state,updated_at=now()
+    where user_id=p_user_id and book_id='anemas';
+  return jsonb_build_object('ok',true,'faction',faction_name,'trust',trust_value);
+end $$;
+
+revoke all on function public.scriptorium_apply_faction_choice(bigint,text) from public,anon,authenticated;
+grant execute on function public.scriptorium_apply_faction_choice(bigint,text) to service_role;
