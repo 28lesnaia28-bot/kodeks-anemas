@@ -34,6 +34,8 @@
       margin: 0 auto;
       background: var(--bg);
       position: relative;
+      overflow: hidden;
+      min-height: 0;
     }
 
     /* ===== ЭКРАН ВХОДА / ЗАГРУЗКИ («Врата Скриптория») ===== */
@@ -185,8 +187,8 @@
     #scene-stage {
       position: relative;
       width: 100%;
-      height: 39dvh;
-      min-height: 220px;
+      height: 36dvh;
+      min-height: 200px;
       overflow: hidden;
       background: #070402;
       flex-shrink: 0;
@@ -247,6 +249,18 @@
       0% { transform: scale(1.0) translate(0px, 0px); }
       100% { transform: scale(1.025) translate(-2px, -1px); }
     }
+
+    #shelf-image {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    #shelf-image.loaded { display: block; }
+    #shelf-image.loaded + #shelf-svg { display: none; }
 
     #shelf-svg {
       width: 100%;
@@ -313,54 +327,13 @@
       );
     }
 
-    /* ===== HUD игровых ресурсов ===== */
-    #game-hud {
-      display: none;
-      margin: 0 12px 8px;
-      padding: 9px 12px;
-      border: 1px solid rgba(217,173,95,.28);
-      border-radius: 12px;
-      background: linear-gradient(110deg, rgba(91,55,22,.35), rgba(15,10,6,.86));
-      box-shadow: inset 0 1px rgba(255,235,190,.05);
-    }
-    #game-hud.visible { display: block; }
-    .hud-candle-row { display:flex; align-items:center; gap:10px; }
-    .hud-candle-icon { font-size:19px; filter: drop-shadow(0 0 7px rgba(255,177,70,.55)); }
-    .hud-candle-track { height:7px; flex:1; background:rgba(255,255,255,.09); border-radius:99px; overflow:hidden; }
-    #hud-candle-fill { height:100%; width:100%; border-radius:99px; background:linear-gradient(90deg,#9c5424,#e9bd69); transition:width .35s ease,background .35s ease; }
-    #hud-candle-value { color:var(--gold); font-size:12px; min-width:36px; text-align:right; font-variant-numeric:tabular-nums; }
-    #hud-candle-note { color:var(--muted); font-size:11px; margin:5px 0 0 29px; line-height:1.35; }
-    #hud-candle-note.low { color:#e4a36a; }
-    #hud-candle-note.empty { color:#e18a72; }
-    #tools-row {
-      display:flex; gap:7px; overflow-x:auto; padding:0 12px 8px;
-      scrollbar-width:none; flex-shrink:0;
-    }
-    #tools-row::-webkit-scrollbar { display:none; }
-    .tool-btn {
-      flex:0 0 auto; border:1px solid rgba(217,173,95,.32);
-      background:rgba(217,173,95,.075); color:var(--text);
-      border-radius:999px; padding:7px 10px; font:12px Georgia,serif;
-      white-space:nowrap; cursor:pointer;
-    }
-    .tool-btn:active { background:rgba(217,173,95,.22); }
-    .panel-copy { color:var(--muted); font-size:13px; line-height:1.5; margin:4px 0 12px; }
-    .panel-input {
-      width:100%; border:1px solid rgba(217,173,95,.35); border-radius:10px;
-      background:#0d0905; color:var(--text); padding:11px 12px;
-      font:15px Georgia,serif; margin:7px 0;
-    }
-    .panel-range { width:100%; accent-color:#d9ad5f; margin:10px 0; }
-    .panel-actions { display:flex; gap:7px; flex-wrap:wrap; margin:8px 0 12px; }
-    .panel-actions .choice-btn { flex:1 1 130px; }
-    .clue-pick.selected { border-color:#e4bd70; background:rgba(217,173,95,.22); }
-    .panel-result { border-left:2px solid var(--gold); padding:9px 11px; margin:10px 0; color:var(--text); background:rgba(240,228,205,.04); line-height:1.5; font-size:13px; }
     #story-panel {
       flex: 1;
       display: flex;
       flex-direction: column;
       padding: 10px 14px max(16px, env(safe-area-inset-bottom));
-      gap: 7px;
+      gap: 8px;
+      min-height: 0;
       overflow-y: auto;
       background: linear-gradient(180deg, #140e09 0%, #0d0905 100%);
     }
@@ -421,8 +394,13 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      flex-shrink: 0;
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
       margin-top: auto;
-      padding-top: 6px;
+      background: linear-gradient(180deg, transparent, #0d0905 30%);
+      padding-top: 8px;
     }
 
     .choice-btn {
@@ -436,6 +414,8 @@
       font-family: inherit;
       text-align: left;
       cursor: pointer;
+      min-height: 44px;
+      touch-action: manipulation;
       transition: background 0.2s, border-color 0.2s, transform 0.1s;
     }
     .choice-btn:active {
@@ -457,7 +437,7 @@
     #modal {
       position: fixed;
       inset: 0;
-      z-index: 50;
+      z-index: 200;
       background: rgba(4, 2, 1, 0.88);
       backdrop-filter: blur(4px);
       display: none;
@@ -541,11 +521,20 @@
            src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_suspicious.png.png" alt="">
       <img class="portrait-layer" data-emotion="scared"
            src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
+      <img class="portrait-layer" data-emotion="thinking"
+           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_thinking.png.png" alt="">
+      <img class="portrait-layer" data-emotion="determined"
+           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_determined.png.png" alt="">
+      <img class="portrait-layer" data-emotion="shocked"
+           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_shocked.png.png" alt="">
     </div>
 
     <!-- Главная полка хроник -->
     <div id="shelf-stage">
       <div id="shelf-wrap">
+        <img id="shelf-image"
+             src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/shelf_books.png.png.png"
+             alt="">
         <svg id="shelf-svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
           <defs>
             <radialGradient id="bgWall" cx="25%" cy="42%" r="85%">
@@ -863,27 +852,14 @@
   </div>
 
   <div id="story-panel">
-    <div id="game-hud" aria-live="polite">
-      <div class="hud-candle-row"><span class="hud-candle-icon">🕯</span><div class="hud-candle-track"><div id="hud-candle-fill"></div></div><span id="hud-candle-value">100%</span></div>
-      <div id="hud-candle-note">Пламя хранит время расследования</div>
-    </div>
     <div id="nav-row">
       <div class="nav-left">
         <button class="nav-btn" id="btn-shelf" style="display:none;">🏠 Полка</button>
         <button class="nav-btn" id="btn-back" style="display:none;">← Назад</button>
-        <button class="nav-btn" id="btn-referral">✉ Гонцы</button>
       </div>
       <div class="nav-right">
         <button class="nav-btn" id="btn-sound">🔊 Звук: вкл</button>
       </div>
-    </div>
-    <div id="tools-row">
-      <button class="tool-btn" id="tool-deduction">🧩 Дедукция</button>
-      <button class="tool-btn" id="tool-cipher">🔐 Шифр</button>
-      <button class="tool-btn" id="tool-npc">🗣 Допрос</button>
-      <button class="tool-btn" id="tool-oracle">✦ Оракул</button>
-      <button class="tool-btn" id="tool-factions">⚖ Фракции</button>
-      <button class="tool-btn" id="tool-seals">🗝 Реликварий</button>
     </div>
     <div id="scene-title">Скрипторий</div>
     <div id="scene-text"></div>
@@ -929,13 +905,31 @@
 
   document.querySelectorAll('.portrait-layer').forEach((img) => {
     const name = img.dataset.emotion;
-    setupImageFallback(img, [
+    const candidates = [
       `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_${name}.png.png`,
       `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_${name}.png`,
       `metochites_${name}.png.png`,
       `metochites_${name}.png`
-    ]);
+    ];
+    if (['thinking', 'determined', 'shocked'].includes(name)) {
+      candidates.push(
+        'https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_calm.png.png',
+        'metochites_calm.png.png'
+      );
+    }
+    setupImageFallback(img, candidates);
   });
+
+  const shelfImage = document.getElementById('shelf-image');
+  setupImageFallback(shelfImage, [
+    'https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/shelf_books.png.png.png',
+    'https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/shelf_books.png.png',
+    'https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/shelf_books.png',
+    'shelf_books.png.png.png',
+    'shelf_books.png.png',
+    'shelf_books.png'
+  ]);
+  shelfImage.addEventListener('load', () => shelfImage.classList.add('loaded'));
 
   // ===== Telegram =====
   const tg = window.Telegram?.WebApp;
@@ -952,109 +946,6 @@
   const STORAGE_KEY = 'anemas_progress_v9';
   const TG_CLOUD_KEY = 'anemas_progress_v9';
   const BOOK_ID = 'anemas';
-  const GAME_META_KEY = 'scriptorium_game_meta_v1';
-  const gameMeta = { candle: 100, dark_clues: false, suspicion: 0, trust: { palaiologos: 0, church: 0, conspirators: 0 }, seals: {}, wax: 0, updatedAt: Date.now() };
-  const gameHud = document.getElementById('game-hud');
-  const candleFill = document.getElementById('hud-candle-fill');
-  const candleValue = document.getElementById('hud-candle-value');
-  const candleNote = document.getElementById('hud-candle-note');
-
-  function renderGameHud() {
-    if (!gameHud) return;
-    gameHud.classList.toggle('visible', !scenes[state.scene]?.shelf);
-    const value = Math.max(0, Math.min(100, Number(gameMeta.candle) || 0));
-    candleFill.style.width = value + '%';
-    candleFill.style.background = value <= 20
-      ? 'linear-gradient(90deg,#8b2922,#d46d45)'
-      : 'linear-gradient(90deg,#9c5424,#e9bd69)';
-    candleValue.textContent = value + '%';
-    candleNote.textContent = value === 0
-      ? 'Пламя погасло. Часть следов скрыта во тьме.'
-      : value <= 20 ? 'Пламя дрожит… масла почти не осталось.'
-      : 'Пламя хранит время расследования';
-    candleNote.classList.toggle('low', value > 0 && value <= 20);
-    candleNote.classList.toggle('empty', value === 0);
-  }
-
-  function loadGameMetaLocal() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(GAME_META_KEY) || 'null');
-      if (saved && typeof saved === 'object') {
-        gameMeta.candle = Math.max(0, Math.min(100, Number(saved.candle ?? 100)));
-        gameMeta.dark_clues = Boolean(saved.dark_clues);
-        gameMeta.suspicion = Number(saved.suspicion) || 0;
-        gameMeta.wax = Number(saved.wax) || 0;
-        gameMeta.truth_ink_used = Boolean(saved.truth_ink_used);
-        gameMeta.trust = { ...gameMeta.trust, ...(saved.trust || {}) };
-        gameMeta.seals = saved.seals || {};
-        gameMeta.updatedAt = Number(saved.updatedAt) || Date.now();
-      }
-    } catch (e) {}
-    renderGameHud();
-  }
-
-  async function loadGameMetaCloud() {
-    if (!tg?.initData) return;
-    try {
-      const response = await fetch('https://kodeks-anemas.onrender.com/api/state?book_id=' + encodeURIComponent(BOOK_ID), {
-        headers: { 'X-Telegram-Init-Data': tg.initData }
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      if (data.ok && data.state && typeof data.state === 'object') {
-        Object.assign(gameMeta, data.state);
-        gameMeta.candle = Math.max(0, Math.min(100, Number(gameMeta.candle ?? 100)));
-        localStorage.setItem(GAME_META_KEY, JSON.stringify(gameMeta));
-        renderGameHud();
-      }
-    } catch (e) {}
-  }
-
-  async function spendCandle(amount = 3, reason = 'investigation') {
-    const current = Math.max(0, Math.min(100, Number(gameMeta.candle) || 0));
-    if (tg?.initData) {
-      if (current < amount) return false;
-      try {
-        const response = await fetch('https://kodeks-anemas.onrender.com/api/candle/spend', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg.initData },
-          body: JSON.stringify({ amount, reason })
-        });
-        if (!response.ok) {
-          const err = await response.json().catch(() => ({}));
-          candleNote.textContent = err.error || 'Не удалось списать свечу. Попробуй ещё раз.';
-          return false;
-        }
-        const result = await response.json();
-        gameMeta.candle = result.candle;
-        gameMeta.dark_clues = Boolean(result.dark_clues);
-        gameMeta.suspicion = Number(result.suspicion ?? gameMeta.suspicion) || 0;
-        renderGameHud();
-        await saveGameMeta();
-        return true;
-      } catch (e) {
-        candleNote.textContent = 'Нет связи с архивом: расход свечи не подтверждён.';
-        return false;
-      }
-    }
-    gameMeta.candle = Math.max(0, current - amount);
-    if (gameMeta.candle === 0 && !gameMeta.dark_clues) {
-      gameMeta.dark_clues = true;
-      gameMeta.suspicion = Math.min(100, (Number(gameMeta.suspicion) || 0) + 10);
-    }
-    renderGameHud();
-    await saveGameMeta();
-    return true;
-  }
-
-  async function saveGameMeta() {
-    gameMeta.updatedAt = Date.now();
-    try { localStorage.setItem(GAME_META_KEY, JSON.stringify(gameMeta)); } catch (e) {}
-  }
-
-
-
-  // ===== Аудиодвижок =====
   const AudioEngine = (() => {
     const SR = 22050;
     let enabled = true;
@@ -2081,389 +1972,19 @@
   const layers = document.querySelectorAll('.portrait-layer');
   const btnShelf = document.getElementById('btn-shelf');
   const btnBack = document.getElementById('btn-back');
-  const btnReferral = document.getElementById('btn-referral');
-
-  async function qualifyReferral() {
-    if (!tg?.initData) return;
-    try {
-      await fetch('https://kodeks-anemas.onrender.com/api/referrals/qualify', {
-        method: 'POST',
-        headers: { 'X-Telegram-Init-Data': tg.initData }
-      });
-    } catch (e) {}
-  }
-
-  async function showReferralStats() {
-    await loadGameMetaCloud();
-    if (!tg?.initData || !tg?.initDataUnsafe?.user?.id) {
-      modalBody.textContent = 'Гонцы доступны внутри Telegram.';
-      modal.classList.add('open');
-      return;
-    }
-    const invite = 'https://t.me/scriptorium_chronicles_bot?start=ref_' + tg.initDataUnsafe.user.id;
-    let stats = { invited: 0, qualified: 0, rewarded: 0 };
-    try {
-      const response = await fetch('https://kodeks-anemas.onrender.com/api/referrals', {
-        headers: { 'X-Telegram-Init-Data': tg.initData }
-      });
-      if (response.ok) stats = (await response.json());
-    } catch (e) {}
-    modalBody.innerHTML = '';
-    const p = document.createElement('p');
-    p.className = 'clue-item';
-    p.innerHTML = '<b>Твои гонцы</b><span>Приглашено: ' + (stats.invited || 0) +
-      '<br>Дошли до первого расследования: ' + (stats.qualified || 0) +
-      '<br>Награды выданы: ' + (stats.rewarded || 0) + '</span>';
-    const link = document.createElement('p');
-    link.className = 'clue-item';
-    link.innerHTML = '<b>Пригласительная ссылка</b><span></span>';
-    link.querySelector('span').textContent = invite;
-    const copy = document.createElement('button');
-    copy.className = 'choice-btn gold';
-    copy.textContent = 'Скопировать ссылку';
-    copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(invite); copy.textContent = 'Ссылка скопирована'; }
-      catch (e) { tg?.openTelegramLink?.('https://t.me/share/url?url=' + encodeURIComponent(invite)); }
-    };
-    modalBody.append(p, link, copy);
-    modal.classList.add('open');
-  }
-
-  btnReferral.onclick = () => {
-    AudioEngine.unlock();
-    AudioEngine.playSfx('click');
-    showReferralStats();
-  };
-
-
-
-  // ===== Игровые инструменты второго этапа =====
-  const modalTitleEl = document.getElementById('modal-title');
-  const toolsRow = document.getElementById('tools-row');
-  const toolDeduction = document.getElementById('tool-deduction');
-  const toolCipher = document.getElementById('tool-cipher');
-  const toolNpc = document.getElementById('tool-npc');
-  const toolOracle = document.getElementById('tool-oracle');
-  const toolFactions = document.getElementById('tool-factions');
-  const toolSeals = document.getElementById('tool-seals');
-
   async function gameApi(path, method = 'GET', body = null) {
-    if (!tg?.initData) throw new Error('Открой игру внутри Telegram, чтобы пользоваться архивными инструментами.');
-    const options = { method, headers: { 'X-Telegram-Init-Data': tg.initData } };
+    if (!tg?.initData) throw new Error('Telegram context unavailable');
+    const headers = { 'X-Telegram-Init-Data': tg.initData };
+    const options = { method, headers };
     if (body !== null) {
-      options.headers['Content-Type'] = 'application/json';
+      headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
     }
     const response = await fetch('https://kodeks-anemas.onrender.com/api' + path, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Архив временно недоступен.');
-    return data;
+    if (!response.ok) throw new Error('Archive request failed');
+    return response.json();
   }
 
-  function openGamePanel(title) {
-    modalTitleEl.textContent = title;
-    modalBody.replaceChildren();
-    modal.classList.add('open');
-  }
-
-  function panelText(text, className = 'panel-copy') {
-    const p = document.createElement('p');
-    p.className = className;
-    p.textContent = text;
-    modalBody.appendChild(p);
-    return p;
-  }
-
-  function panelButton(text, onClick, className = 'choice-btn gold') {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = className;
-    button.textContent = text;
-    button.addEventListener('click', onClick);
-    return button;
-  }
-
-  function panelInput(placeholder) {
-    const input = document.createElement('input');
-    input.className = 'panel-input';
-    input.placeholder = placeholder;
-    input.autocomplete = 'off';
-    modalBody.appendChild(input);
-    return input;
-  }
-
-  function addRewardClue(clueId) {
-    const label = CLUES[clueId];
-    if (label && !state.clues.includes(label)) {
-      state.clues.push(label);
-      state.updatedAt = Date.now();
-      saveCloud();
-      renderScene(state.scene, { silent: true });
-    }
-  }
-
-  async function showDeductionBoard() {
-    openGamePanel('Доска дедукции');
-    panelText('Выбери две найденные улики. Верная связь откроет дополнительную ветку; ошибочная связь отнимет 2% свечи.');
-    const ids = ['WAX','SEAL','FAKE','GLOVE','CIPHER','WITNESS'];
-    const owned = ids.filter(id => state.clues.includes(CLUES[id]));
-    if (owned.length < 2) {
-      panelText('Для сопоставления нужны хотя бы две найденные улики.');
-      return;
-    }
-    const selected = new Set();
-    const list = document.createElement('div');
-    list.className = 'panel-actions';
-    owned.forEach(id => {
-      const button = panelButton(CLUES[id], () => {
-        if (selected.has(id)) selected.delete(id);
-        else if (selected.size < 2) selected.add(id);
-        else {
-          const first = selected.values().next().value;
-          selected.delete(first);
-          selected.add(id);
-        }
-        list.querySelectorAll('button').forEach(b => b.classList.toggle('clue-pick', selected.has(b.dataset.id)));
-        list.querySelectorAll('button').forEach(b => b.classList.toggle('selected', selected.has(b.dataset.id)));
-        status.textContent = selected.size === 2 ? 'Две улики выбраны. Нажми «Связать».' : 'Выбери ещё одну улику.';
-      }, 'choice-btn clue-pick');
-      button.dataset.id = id;
-      list.appendChild(button);
-    });
-    modalBody.appendChild(list);
-    const status = panelText('Выбери две улики.', 'panel-result');
-    const connect = panelButton('Связать улики', async () => {
-      if (selected.size !== 2) {
-        status.textContent = 'Сначала выбери ровно две улики.';
-        return;
-      }
-      connect.disabled = true;
-      try {
-        const pair = Array.from(selected);
-        const result = await gameApi('/deduction/link', 'POST', { clue_a: pair[0], clue_b: pair[1] });
-        status.textContent = result.message || (result.correct ? 'Нить натянулась.' : 'Связь не сходится.');
-        if (result.correct && result.unlocks_branch) {
-          state.branchesDone[result.unlocks_branch] = true;
-          saveCloud();
-        }
-        if (result.candle !== undefined) {
-          gameMeta.candle = result.candle;
-          renderGameHud();
-        }
-        if (result.suspicion !== undefined) gameMeta.suspicion = Number(result.suspicion) || 0;
-      } catch (error) {
-        status.textContent = error.message;
-      } finally {
-        connect.disabled = false;
-      }
-    });
-    modalBody.appendChild(connect);
-  }
-
-  async function showCipherPanel() {
-    openGamePanel('Шифр переписчика');
-    panelText('Сдвинь буквы колёсиком Цезаря и введи восстановленную фразу. Ответ проверяется архивом.');
-    try {
-      const data = await gameApi('/cipher');
-      if (!data.puzzles?.length) {
-        panelText('Новых шифров пока нет.');
-        return;
-      }
-      const select = document.createElement('select');
-      select.className = 'panel-input';
-      data.puzzles.forEach((puzzle, index) => {
-        const option = document.createElement('option');
-        option.value = puzzle.id;
-        option.textContent = puzzle.title || ('Шифр ' + (index + 1));
-        select.appendChild(option);
-      });
-      modalBody.appendChild(select);
-      const cipherText = panelText(data.puzzles[0].ciphertext, 'panel-result');
-      const shiftLabel = panelText('Сдвиг: 3');
-      const slider = document.createElement('input');
-      slider.type = 'range'; slider.min = '1'; slider.max = '25'; slider.value = '3';
-      slider.className = 'panel-range';
-      modalBody.appendChild(slider);
-      const answer = panelInput('Введи расшифрованную фразу');
-      const status = panelText('Например: ad portam auream', 'panel-copy');
-      const currentPuzzle = () => data.puzzles.find(p => p.id === select.value) || data.puzzles[0];
-      const refreshCipher = () => {
-        const puzzle = currentPuzzle();
-        cipherText.textContent = puzzle.ciphertext;
-        answer.value = '';
-      };
-      select.addEventListener('change', refreshCipher);
-      slider.addEventListener('input', () => { shiftLabel.textContent = 'Сдвиг: ' + slider.value; });
-      const solve = panelButton('Проверить расшифровку', async () => {
-        solve.disabled = true;
-        try {
-          const result = await gameApi('/cipher/solve', 'POST', {
-            puzzle_id: currentPuzzle().id,
-            answer: answer.value,
-            shift: Number(slider.value)
-          });
-          status.textContent = result.message || 'Ответ проверен.';
-          if (result.correct && result.clue_id) addRewardClue(result.clue_id);
-          if (result.candle !== undefined) {
-            gameMeta.candle = result.candle;
-            renderGameHud();
-          }
-        } catch (error) {
-          status.textContent = error.message;
-        } finally {
-          solve.disabled = false;
-        }
-      });
-      modalBody.appendChild(solve);
-    } catch (error) {
-      panelText(error.message, 'panel-result');
-    }
-  }
-
-  async function showNpcPanel() {
-    openGamePanel('Допрос подозреваемых');
-    panelText('Выбери собеседника и подход. У каждого свой характер; повторно получить награду за один допрос нельзя.');
-    const people = [
-      { id: 'khartsmen', name: 'Иоанн Хартсмен · переписчик' },
-      { id: 'grigory', name: 'Монах Григорий' },
-      { id: 'soranzo', name: 'Марко Соранцо · купец' }
-    ];
-    const tones = [
-      { id: 'pressure', name: '⚔ Давить' },
-      { id: 'bribe', name: '🪙 Подкупить' },
-      { id: 'scripture', name: '📜 Сослаться на Писание' }
-    ];
-    const personSelect = document.createElement('select');
-    personSelect.className = 'panel-input';
-    people.forEach(person => {
-      const option = document.createElement('option');
-      option.value = person.id; option.textContent = person.name;
-      personSelect.appendChild(option);
-    });
-    modalBody.appendChild(personSelect);
-    const resultText = panelText('Выбери тон допроса.', 'panel-result');
-    const actions = document.createElement('div');
-    actions.className = 'panel-actions';
-    tones.forEach(tone => {
-      actions.appendChild(panelButton(tone.name, async () => {
-        actions.querySelectorAll('button').forEach(b => b.disabled = true);
-        try {
-          const result = await gameApi('/npc/interrogate', 'POST', {
-            npc_id: personSelect.value, tone: tone.id
-          });
-          resultText.textContent = result.message || 'Ответ получен.';
-          if (result.clue_id) addRewardClue(result.clue_id);
-          if (result.faction && result.trust !== undefined) gameMeta.trust[result.faction] = result.trust;
-          if (result.suspicion !== undefined) gameMeta.suspicion = result.suspicion;
-          await saveGameMeta();
-          if (result.lie && Number(gameMeta.seals?.scribe_eye || 0) > 0) {
-            resultText.textContent += ' Око Переписчика замечает: ЭТО ЛОЖЬ.';
-          } else if (result.lie) {
-            resultText.textContent += ' В словах может скрываться ложный след.';
-          }
-        } catch (error) {
-          resultText.textContent = error.message;
-        } finally {
-          actions.querySelectorAll('button').forEach(b => b.disabled = false);
-        }
-      }));
-    });
-    modalBody.appendChild(actions);
-  }
-
-  async function showOraclePanel() {
-    openGamePanel('Оракул Скриптория');
-    panelText('Одна загадка в сутки по времени UTC. За верный ответ свеча пополнится на 20%.');
-    try {
-      const data = await gameApi('/oracle');
-      if (data.completed) {
-        panelText(data.correct ? 'Сегодня ты уже ответил верно. Оракул вернётся завтра.' : 'Попытка на сегодня использована. Новая загадка появится завтра.', 'panel-result');
-        return;
-      }
-      panelText(data.puzzle.question, 'panel-result');
-      const answer = panelInput('Твой ответ');
-      const status = panelText('Подумай над хрониками Константинополя.', 'panel-copy');
-      let oracleAnswered = false;
-      const submit = panelButton('Ответить Оракулу', async () => {
-        submit.disabled = true;
-        try {
-          const result = await gameApi('/oracle/answer', 'POST', { answer: answer.value });
-          oracleAnswered = true;
-          status.textContent = result.message || (result.correct ? 'Верно!' : 'Не угадано.');
-          if (result.candle !== undefined) {
-            gameMeta.candle = result.candle;
-            gameMeta.dark_clues = Boolean(result.dark_clues);
-            renderGameHud();
-          }
-        } catch (error) {
-          status.textContent = error.message;
-        } finally {
-          submit.disabled = oracleAnswered;
-        }
-      });
-      modalBody.appendChild(submit);
-    } catch (error) {
-      panelText(error.message, 'panel-result');
-    }
-  }
-
-  async function showFactionsPanel() {
-    await loadGameMetaCloud();
-    openGamePanel('Баланс сил');
-    panelText('Решения в расследовании постепенно меняют расположение трёх сторон.');
-    const factions = [
-      ['palaiologos','Императорский двор'],
-      ['church','Церковь'],
-      ['conspirators','Заговорщики']
-    ];
-    factions.forEach(([id,label]) => {
-      const value = Math.max(-100, Math.min(100, Number(gameMeta.trust?.[id]) || 0));
-      const row = document.createElement('div');
-      row.className = 'clue-item';
-      const title = document.createElement('b');
-      title.textContent = label + ' · ' + (value > 0 ? '+' : '') + value;
-      const track = document.createElement('div');
-      track.style.cssText = 'height:6px;background:rgba(255,255,255,.1);border-radius:8px;overflow:hidden;margin-top:7px;';
-      const fill = document.createElement('div');
-      fill.style.cssText = 'height:100%;width:' + ((value + 100) / 2) + '%;background:linear-gradient(90deg,#7c3327,#d9ad5f);';
-      track.appendChild(fill); row.append(title,track); modalBody.appendChild(row);
-    });
-  }
-
-  async function showSealsPanel() {
-    await loadGameMetaCloud();
-    openGamePanel('Реликварий');
-    panelText('Печати сохраняются между главами. Их эффекты будут применяться к соответствующим проверкам.');
-    const seals = [
-      ['scribe_eye','Око Переписчика','Отмечает ложь в ответах NPC.'],
-      ['truth_ink','Чернила Правды','Один раз за главу отменяют фатальный выбор.'],
-      ['chronograph','Хронограф','Снижает расход свечи на действия.']
-    ];
-    const inkStatus = document.createElement('p');
-    inkStatus.className = 'panel-copy';
-    inkStatus.textContent = gameMeta.truth_ink_used
-      ? 'Чернила Правды уже использованы в этой главе.'
-      : 'Чернила Правды: ' + (Number(gameMeta.seals?.truth_ink || 0) > 0 ? 'доступны для одного спасения.' : 'пока не найдены.');
-    modalBody.appendChild(inkStatus);
-    seals.forEach(([id,name,description]) => {
-      const level = Math.max(0, Math.min(3, Number(gameMeta.seals?.[id]) || 0));
-      const item = document.createElement('div');
-      item.className = 'clue-item';
-      const title = document.createElement('b');
-      title.textContent = name + ' · уровень ' + level;
-      const desc = document.createElement('span');
-      desc.textContent = description;
-      item.append(title,desc);
-      modalBody.appendChild(item);
-    });
-  }
-
-  toolDeduction.onclick = showDeductionBoard;
-  toolCipher.onclick = showCipherPanel;
-  toolNpc.onclick = showNpcPanel;
-  toolOracle.onclick = showOraclePanel;
-  toolFactions.onclick = showFactionsPanel;
-  toolSeals.onclick = showSealsPanel;
 
   function setEmotion(emotion) {
     state.emotion = emotion;
@@ -2487,7 +2008,6 @@
       AudioEngine.setMode('story');
     }
 
-    if (toolsRow) toolsRow.style.display = isShelfView ? 'none' : 'flex';
     btnShelf.style.display = isShelfView ? 'none' : 'inline-block';
     btnBack.style.display = (!isShelfView && state.history.length > 0) ? 'inline-block' : 'none';
 
@@ -2525,7 +2045,6 @@
       choicesEl.appendChild(btn);
     });
 
-    renderGameHud();
 
     if (scene.sfxOnEnter && !opts.silent) {
       AudioEngine.playSfx(scene.sfxOnEnter);
@@ -2537,21 +2056,6 @@
     haptic('light');
     AudioEngine.playSfx(choice.sfx || 'click');
 
-    if (choice.fatal && Number(gameMeta.seals?.truth_ink || 0) > 0 && !gameMeta.truth_ink_used) {
-      try {
-        const result = await gameApi('/seals/truth-ink', 'POST', {});
-        gameMeta.truth_ink_used = true;
-        await saveGameMeta();
-        openGamePanel('Чернила Правды');
-        panelText(result.message || 'Фатальный выбор отменён. Ты остаёшься на прежнем пути.', 'panel-result');
-        return;
-      } catch (error) {
-        openGamePanel('Чернила Правды');
-        panelText(error.message, 'panel-result');
-        return;
-      }
-    }
-
     if (choice.action === 'open_book') {
       AudioEngine.playSfx('intro');
       const savedScene = scenes[state.scene] && !scenes[state.scene].shelf ? state.scene : 's0_prologue';
@@ -2561,23 +2065,6 @@
     }
 
     if (choice.action === 'reset_book') {
-      if (tg?.initData) {
-        try {
-          const resetResult = await gameApi('/book/reset', 'POST', {});
-          Object.assign(gameMeta, resetResult.state || {});
-          renderGameHud();
-        } catch (error) {
-          openGamePanel('Не удалось начать заново');
-          panelText(error.message, 'panel-result');
-          return;
-        }
-      } else {
-        gameMeta.candle = 100;
-        gameMeta.dark_clues = false;
-        gameMeta.suspicion = 0;
-        gameMeta.trust = { palaiologos: 0, church: 0, conspirators: 0 };
-        gameMeta.truth_ink_used = false;
-      }
       state.scene = 's0_prologue';
       state.clues = [];
       state.branchesDone = { ...DEFAULT_BRANCHES };
@@ -2590,45 +2077,32 @@
       return;
     }
 
-
     if (choice.action === 'resolve_ending') {
-      openGamePanel('Определение судьбы');
-      panelText('Архив сопоставляет твои решения, доверие сторон и собранные улики…');
-      try {
-        const result = await gameApi('/ending/resolve', 'POST', {});
-        const destinations = {
-          city_rescue: 'ending_city_rescue',
-          secret_treaty: 'ending_secret_treaty',
-          ashes_manuscripts: 'ending_ashes_manuscripts',
-          scribe_madness: 'ending_scribe_madness'
-        };
-        const target = destinations[result.ending];
-        if (!target || !scenes[target]) throw new Error('Не удалось определить судьбу рукописи.');
-        modal.classList.remove('open');
+      const completed = Object.values(state.branchesDone).filter(Boolean).length;
+      const target = state.branchesDone.gate && completed >= 3
+        ? 'ending_city_rescue'
+        : state.branchesDone.soranzo
+          ? 'ending_secret_treaty'
+          : state.branchesDone.grigory
+            ? 'ending_ashes_manuscripts'
+            : 'ending_scribe_madness';
+      if (scenes[target]) {
         renderScene(target);
         await saveCloud();
-      } catch (error) {
-        modalBody.replaceChildren();
-        panelText(error.message, 'panel-result');
       }
       return;
     }
 
     if (choice.action === 'share') {
       const url = encodeURIComponent('https://t.me/scriptorium_chronicles_bot/scriptorium');
-      const text = encodeURIComponent('Раскрыл «Кодекс Анемас» в Скриптории — попробуй и ты.');
-      tg?.openTelegramLink?.(`https://t.me/share/url?url=${url}&text=${text}`);
+      const shareText = encodeURIComponent('Раскрыл «Кодекс Анемас» в Скриптории — попробуй и ты.');
+      tg?.openTelegramLink?.(`https://t.me/share/url?url=${url}&text=${shareText}`);
       return;
     }
 
     if (choice.next === 'shelf') {
       renderScene('shelf');
       return;
-    }
-
-    if (choice.next && !scenes[choice.next]?.shelf) {
-      const candlePaid = await spendCandle(3, 'story_choice');
-      if (!candlePaid) return;
     }
 
     if (choice.next) {
@@ -2639,20 +2113,10 @@
       if (choice.addClue && !state.clues.includes(choice.addClue)) {
         state.clues.push(choice.addClue);
       }
-      if (choice.markBranch) {
-        state.branchesDone[choice.markBranch] = true;
-      }
+      if (choice.markBranch) state.branchesDone[choice.markBranch] = true;
       state.updatedAt = Date.now();
       renderScene(choice.next);
       await saveCloud();
-      if (choice.factionChoice) {
-        try {
-          const factionResult = await gameApi('/factions/choice', 'POST', { choice_id: choice.factionChoice });
-          gameMeta.trust = { ...gameMeta.trust, [factionResult.faction]: factionResult.trust };
-          await saveGameMeta();
-        } catch (e) {}
-      }
-      if (choice.next === 's1_discovery') await qualifyReferral();
     }
   }
 
@@ -2677,6 +2141,16 @@
     }
   };
 
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  let firstAudioTouch = false;
+  const unlockAudioOnce = () => {
+    if (firstAudioTouch) return;
+    firstAudioTouch = true;
+    AudioEngine.unlock();
+  };
+  document.addEventListener('pointerdown', unlockAudioOnce, { once: true, passive: true });
+  document.addEventListener('touchstart', unlockAudioOnce, { once: true, passive: true });
+
   // ===== Вход через врата Скриптория =====
   splashEnter.onclick = () => {
     AudioEngine.unlock();
@@ -2688,7 +2162,6 @@
   // ===== Запуск =====
   async function boot() {
     AudioEngine.initAssets();
-    loadGameMetaLocal();
     const local = loadLocal();
     if (local) applyData(local);
 
@@ -2701,7 +2174,6 @@
     }
 
     try {
-      await loadGameMetaCloud();
       const cloud = await loadCloud();
       if (cloud && (cloud.updatedAt || 0) >= (state.updatedAt || 0)) {
         applyData(cloud);
