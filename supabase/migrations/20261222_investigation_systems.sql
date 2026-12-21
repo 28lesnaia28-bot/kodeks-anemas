@@ -288,3 +288,48 @@ end $$;
 
 revoke all on function public.scriptorium_use_truth_ink(bigint) from public,anon,authenticated;
 grant execute on function public.scriptorium_use_truth_ink(bigint) to service_role;
+
+
+-- Re-declare referral reward routine so it also works for existing game-state rows
+-- where the seals object has not been initialized yet.
+create or replace function public.scriptorium_qualify_referral(p_invitee_id bigint)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare referrer bigint; seal_name text; inviter_state jsonb; invitee_state jsonb; seal_level integer;
+begin
+  update public.referrals set status='qualified',qualified_at=now()
+    where invitee_id=p_invitee_id and status='started'
+    returning referrer_id into referrer;
+  if referrer is null then return jsonb_build_object('ok',true,'already_qualified',true); end if;
+
+  seal_name := (array['scribe_eye','truth_ink','chronograph'])[1+floor(random()*3)::integer];
+
+  insert into public.player_game_state(user_id,book_id,state)
+    values(referrer,'anemas','{"candle":100,"wax":0,"seals":{}}') on conflict(user_id,book_id) do nothing;
+  select state into inviter_state from public.player_game_state
+    where user_id=referrer and book_id='anemas' for update;
+  inviter_state := jsonb_set(inviter_state,'{wax}',to_jsonb(coalesce((inviter_state->>'wax')::integer,0)+1),true);
+  inviter_state := jsonb_set(inviter_state,'{seals}',coalesce(inviter_state->'seals','{}'::jsonb),true);
+  seal_level := least(3,coalesce((inviter_state->'seals'->>seal_name)::integer,0)+1);
+  inviter_state := jsonb_set(inviter_state,array['seals',seal_name],to_jsonb(seal_level),true);
+  update public.player_game_state set state=inviter_state,updated_at=now()
+    where user_id=referrer and book_id='anemas';
+
+  insert into public.player_game_state(user_id,book_id,state)
+    values(p_invitee_id,'anemas','{"candle":100,"wax":0,"seals":{}}') on conflict(user_id,book_id) do nothing;
+  select state into invitee_state from public.player_game_state
+    where user_id=p_invitee_id and book_id='anemas' for update;
+  invitee_state := jsonb_set(invitee_state,'{wax}',to_jsonb(coalesce((invitee_state->>'wax')::integer,0)+1),true);
+  update public.player_game_state set state=invitee_state,updated_at=now()
+    where user_id=p_invitee_id and book_id='anemas';
+
+  insert into public.reward_ledger(user_id,source,source_id,reward)
+    values(referrer,'referral',p_invitee_id::text,jsonb_build_object('wax',1,'seal',seal_name))
+    on conflict(user_id,source,source_id) do nothing;
+  insert into public.reward_ledger(user_id,source,source_id,reward)
+    values(p_invitee_id,'referral_welcome',p_invitee_id::text,'{"wax":1}'::jsonb)
+    on conflict(user_id,source,source_id) do nothing;
+
+  update public.referrals set status='rewarded',rewarded_at=now()
+    where invitee_id=p_invitee_id;
+  return jsonb_build_object('ok',true,'rewarded',true,'seal',seal_name,'seal_level',seal_level);
+end $$;
