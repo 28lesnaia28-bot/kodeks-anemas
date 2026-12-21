@@ -298,3 +298,10 @@ def use_truth_ink():
     if not result.get("ok"):
         raise ApiError(result.get("message", "Печать недоступна."), 409)
     return jsonify(result)
+
+
+@game_api.post("/ending/resolve")
+def resolve_ending():
+    user_id = _user_id()
+    result = _rpc("scriptorium_resolve_ending", {"p_user_id": user_id})
+    return jsonify(result)
