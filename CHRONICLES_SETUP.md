@@ -17,10 +17,10 @@
 ## Порядок включения
 
 1. Открой Supabase → SQL Editor → New query.
-2. Выполни по порядку оба файла в Supabase → SQL Editor: сначала `supabase/migrations/20261221_chronicles_expansion.sql`, затем `supabase/migrations/20261222_investigation_systems.sql`.
+2. Эти миграции уже применены к действующему проекту `kodeks-anemas`: `20261221_chronicles_expansion.sql`, `20261222_investigation_systems.sql` и `20261221011111_investigation_foreign_key_indexes.sql`. Не запускай их повторно вручную.
 3. В Supabase → Project Settings → API найди **service_role secret key**. Это секрет сервера. Не вставляй его в `index.html`, GitHub, переписку или публичные файлы.
 4. В Render → сервис `kodeks-anemas` → Environment добавь:
-   - `SUPABASE_URL=https://pohvdmrkyiqtbhqjipl.supabase.co`
+   - `SUPABASE_URL=https://pohvdmrkyiqtbhqjipld.supabase.co`
    - `SUPABASE_SERVICE_ROLE_KEY=<твой service_role secret key>`
 5. Убедись, что в Render уже сохранены `BOT_TOKEN` и `WEBAPP_URL`. Они уже присутствовали в настройках сервиса при аудите.
 6. Проверь Pull Request этой ветки. После проверки объедини его в `main`. Render настроен на автодеплой из `main`, поэтому отдельный ручной deploy не нужен.
