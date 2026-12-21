@@ -277,18 +277,16 @@ def npc_interrogate():
     return jsonify(result)
 
 
-@game_api.post("/factions/update")
-def faction_update():
+
+@game_api.post("/factions/choice")
+def faction_choice():
     user_id = _user_id()
     body = request.get_json(silent=True) or {}
-    faction = str(body.get("faction", ""))
-    delta = body.get("delta")
-    if faction not in {"palaiologos", "church", "conspirators"}:
-        raise ApiError("Неизвестная сторона конфликта.")
-    if not isinstance(delta, int) or delta < -20 or delta > 20:
-        raise ApiError("Недопустимое изменение доверия.")
-    result = _rpc("scriptorium_update_faction", {
-        "p_user_id": user_id, "p_faction": faction, "p_delta": delta
+    choice_id = str(body.get("choice_id", ""))[:48]
+    if choice_id not in {"khartsmen_pressure", "grigory_trust", "soranzo_trust"}:
+        raise ApiError("Неизвестный выбор.")
+    result = _rpc("scriptorium_apply_faction_choice", {
+        "p_user_id": user_id, "p_choice_id": choice_id
     })
     return jsonify(result)
 
