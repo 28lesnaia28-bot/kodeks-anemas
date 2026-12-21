@@ -386,8 +386,8 @@ begin
     values(p_user_id,'anemas','{"candle":100,"trust":{}}') on conflict(user_id,book_id) do nothing;
   select state into game_state from public.player_game_state
     where user_id=p_user_id and book_id='anemas' for update;
-  select clues,branches_done into clues,branches from public.player_progress
-    where user_id=p_user_id and book_id='anemas';
+  select p.clues,p.branches_done into clues,branches from public.player_progress p
+    where p.user_id=p_user_id and p.book_id='anemas';
   emperor := coalesce((game_state->'trust'->>'palaiologos')::integer,0);
   church_trust := coalesce((game_state->'trust'->>'church')::integer,0);
   conspiracy := coalesce((game_state->'trust'->>'conspirators')::integer,0);
@@ -416,3 +416,27 @@ end $$;
 
 revoke all on function public.scriptorium_resolve_ending(bigint) from public,anon,authenticated;
 grant execute on function public.scriptorium_resolve_ending(bigint) to service_role;
+
+
+create or replace function public.scriptorium_reset_book(p_user_id bigint)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare current_state jsonb; new_state jsonb;
+begin
+  insert into public.player_game_state(user_id,book_id,state)
+    values(p_user_id,'anemas','{"candle":100,"seals":{},"trust":{}}') on conflict(user_id,book_id) do nothing;
+  select state into current_state from public.player_game_state
+    where user_id=p_user_id and book_id='anemas' for update;
+  new_state := jsonb_build_object(
+    'candle',100,'dark_clues',false,'suspicion',0,
+    'trust',jsonb_build_object('palaiologos',0,'church',0,'conspirators',0),
+    'seals',coalesce(current_state->'seals','{}'::jsonb),
+    'wax',coalesce(current_state->'wax','0'::jsonb),
+    'truth_ink_used',false,'completed_links','[]'::jsonb,'branchesDone','{}'::jsonb
+  );
+  update public.player_game_state set state=new_state,updated_at=now()
+    where user_id=p_user_id and book_id='anemas';
+  return jsonb_build_object('ok',true,'state',new_state);
+end $$;
+
+revoke all on function public.scriptorium_reset_book(bigint) from public,anon,authenticated;
+grant execute on function public.scriptorium_reset_book(bigint) to service_role;
