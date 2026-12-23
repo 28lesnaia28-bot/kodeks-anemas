@@ -2239,9 +2239,9 @@ C — ante auroram`,
       textEl.classList.add('visible');
     }, 30);
 
-    if (!isShelfView && state.clues.length) {
+    if (!isShelfView && (state.clues.length || (state.redHerrings || []).length)) {
       clueBarEl.classList.add('show');
-      clueBarEl.innerHTML = `Улики (${state.clues.length}): ${state.clues.join(' · ')}<small>Нажми, чтобы открыть архив досье</small>`;
+      clueBarEl.innerHTML = `Улики (${state.clues.length})${(state.redHerrings || []).length ? ` · Обманки (${state.redHerrings.length})` : ''}: ${state.clues.join(' · ')}<small>Нажми, чтобы открыть архив досье</small>`;
     } else {
       clueBarEl.classList.remove('show');
     }
