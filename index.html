@@ -591,8 +591,9 @@
 
   <div class="splash-shelf-preview">
     <div><b>I. Кодекс Анемас</b> — Константинополь, 1453 · <i>доступна</i></div>
-    <div><b>II. Печать Палеолога</b> — тайны императорского двора · <i>в переписывании</i></div>
-    <div><b>III. Тень Влахерны</b> — новая хроника · <i>скоро на полке</i></div>
+    <div><b>II. Печать Палеолога</b> — Константинополь, 1261 · <i>в работе</i></div>
+    <div><b>III. Берестяной заговор</b> — Новгород, XV век · <i>скоро</i></div>
+    <div><b>IV. Печать дожа</b> — Венеция, XV век · <i>скоро</i></div>
   </div>
 
   <button id="splash-enter">🕯 Коснуться, чтобы войти</button>
@@ -1383,7 +1384,7 @@
     const cards = [
       ['Золотые ворота и темница Анемас','Под Золотыми воротами веками хранились предания о темнице Анемас. В хрониках её связывали с подземными ходами и тайнами, которые предпочитали не записывать открыто.'],
       ['Святая София в ночь на 28 мая 1453','В последние дни осады храм стал убежищем для горожан и местом молитвы перед неизвестным рассветом. В эту ночь каждый шорох казался вестью о судьбе города.'],
-      ['Печать Палеологов и Константин XI','Императорский вензель был знаком власти и подлинности документов. В расследовании даже фрагмент оттиска способен связать незаметную находку с дворцовым окружением.'],
+      ['Печать Палеологов и Константин XI','Императорский вензель был знаком власти и подлинности документов. В расследовании даже фрагмент оттиска способен связать незаметную находку с дворцовым окружением.' + (state.clues.includes(CLUES.SEAL) ? ' На обороте оттиска читается фрагмент: «…sub signo imperatoris…» — «под знаком императора». Возможно, это указание на того, кто имел право пользоваться печатью.' : '')],
       ['Влахернский дворец и последний штурм','Дворец Влахерн хранил память о церемониях и последних решениях двора. Когда город пал, судьба многих рукописей и реликвий растворилась в хаосе последних часов.']
     ];
     modalTitle.textContent = 'Архив легенд';
@@ -1397,7 +1398,7 @@
     modalBody.innerHTML = state.clues.map(c => {
       const desc = CLUE_DETAILS[c] || 'Важная находка, проливающая свет на кражу.';
       return `<div class="clue-item"><b>${c}</b><span>${desc}</span></div>`;
-    }).join('');
+    }).join('') + (state.redHerrings || []).map(c => `<div class="clue-item"><b style="color:#b98278">Обманка · ${c}</b><span>Следствие: подброшено для отвода глаз. Не входит в число ключевых доказательств.</span></div>`).join('');
     modal.classList.add('open');
   };
 
@@ -1409,6 +1410,7 @@
     scene: 's0_prologue',
     emotion: 'calm',
     clues: [],
+    redHerrings: [],
     branchesDone: { ...DEFAULT_BRANCHES },
     history: [],
     deductionErrors: 0,
@@ -1420,6 +1422,7 @@
     return {
       scene: state.scene,
       clues: state.clues,
+      redHerrings: state.redHerrings || [],
       branchesDone: { ...state.branchesDone, _deductionErrors: state.deductionErrors || 0 },
       history: state.history.slice(-18),
       deductionErrors: state.deductionErrors || 0,
@@ -1432,6 +1435,7 @@
     if (!data || typeof data !== 'object') return;
     if (typeof data.scene === 'string' && scenes[data.scene]) state.scene = data.scene;
     if (Array.isArray(data.clues)) state.clues = data.clues;
+    if (Array.isArray(data.redHerrings)) state.redHerrings = data.redHerrings;
     if (data.branchesDone && typeof data.branchesDone === 'object') {
       state.branchesDone = { ...DEFAULT_BRANCHES, ...data.branchesDone };
       if (data.deductionErrors == null && data.branchesDone._deductionErrors != null) state.deductionErrors = Math.max(0, Number(data.branchesDone._deductionErrors) || 0);
@@ -1527,12 +1531,13 @@
             subtle: true
           },
           {
-            text: '📜 III. Тень Влахерны — новая хроника (скоро)',
+            text: '📜 III. Берестяной заговор — Новгород, XV век (скоро)',
             next: 'soon_book_3',
             subtle: true
           }
         ];
         choices.push({ text: '📜 Архив легенд', action: 'open_legend', subtle: true });
+        choices.push({ text: '📘 IV. Печать дожа — Венеция, XV век (скоро)', next: 'soon_book_4', subtle: true });
         if (sceneSaved) {
           choices.push({
             text: '↺ Начать «Кодекс Анемас» заново',
@@ -1552,9 +1557,15 @@
     },
 
     soon_book_3: {
-      title: 'Глава III · Тень Влахерны',
+      title: 'Глава III · Берестяной заговор',
       shelf: true,
-      text: 'Третий свиток только готовится войти в архив.\n\nВпереди новые города, века и загадки. Возвращайся к полке — книги будут добавляться.',
+      text: 'Новгород, XV век. В берестяных грамотах обнаружены одинаковые надрезы, хотя письма разделяют десятилетия. Кто-то оставил в городе цепочку посланий, и каждое из них указывает на человека, которого официальные летописи не называют.\n\nЭта хроника ещё не раскрыта.',
+      choices: [{ text: '← Назад на полку хроник', next: 'shelf', subtle: true }]
+    },
+
+    soon_book_4: {
+      title: 'Глава IV · Печать дожа', shelf: true,
+      text: 'Венеция, XV век. В архиве дожей исчезает матрица печати, которой заверяли тайные соглашения между торговыми домами. На лагуне находят лодку без вёсел, а на её борту — письмо, запечатанное воском, которого нет ни в одной городской мастерской.\n\nЧетвёртая хроника ещё ждёт своего часа.',
       choices: [{ text: '← Назад на полку хроник', next: 'shelf', subtle: true }]
     },
 
@@ -1786,13 +1797,13 @@
     },
 
     b3_wrong_analysis: {
-      title: 'Ошибка анализа',
-      emotion: 'shocked',
+      title: 'Ошибка анализа', emotion: 'shocked',
       text: `Ты хватаешься за мелочь. Пока ты сомневаешься, Григорий выбивает книгу из рук, и в суматохе оба теряете её в тёмном приделе.
 
-Подделка исчезла, а вместе с ней — шанс понять, кто и зачем пытался пустить следствие по ложному пути.`,
+Подделка исчезла, а вместе с ней — шанс понять, кто и зачем пытался пустить следствие по ложному пути. У порога ты замечаешь сложенную полоску пергамента с греческой фразой. Она слишком аккуратно оставлена на виду; чернила ещё влажны, а почерк не совпадает ни с одним из изученных тобой образцов.`,
       choices: [
-        { text: 'Вернуться в скрипторий', next: 's2_hub' }
+        { text: 'Забрать подозрительную записку', next: 's2_hub', addRedHerring: 'Подброшенная записка на греческом' },
+        { text: 'Оставить её и вернуться', next: 's2_hub' }
       ]
     },
 
@@ -1838,24 +1849,27 @@
     },
 
     c1c_cipher: {
-      title: 'Улика · Латинская записка',
-      emotion: 'thinking',
+      title: 'Улика · Латинская записка', emotion: 'thinking',
       text: `Ты поднимаешь скомканный обрывок пергамента. Почерк беглый, италийский, но фраза выписана латынью с вкраплением греческих букв:
 
 «...ad portam auream... ante auroram... qui portat clavem...»
 
-Соранцо утверждает, что это не торговая запись. Переведи фразу точно: направление, время и тот, кто несёт ключ.`,
+Три фрагмента перепутаны в полях копии. Восстанови последовательность: сначала место, затем время, затем тот, кто несёт ключ.
+
+A — qui portat clavem
+B — ad portam auream
+C — ante auroram`,
       choices: [
-        { text: '«...к Золотым воротам... до рассвета... кто несёт ключ...»', next: 'c2_follow_soranzo', addClue: CLUES.CIPHER, gold: true, sfx: 'clue' },
-        { text: '«...к воротам святого Романа... после заката... кто несёт меч...»', next: 'c1c_cipher_hint' },
-        { text: '«...в порт Золотого Рога... на рассвете... кто несёт товар...»', next: 'c1c_cipher_hint' }
+        { text: 'B → C → A · место → время → носитель ключа', next: 'c2_follow_soranzo', addClue: CLUES.CIPHER, gold: true, sfx: 'clue' },
+        { text: 'C → B → A · время → место → носитель ключа', next: 'c1c_cipher_hint' },
+        { text: 'B → A → C · место → носитель ключа → время', next: 'c1c_cipher_hint' }
       ]
     },
 
     c1c_cipher_hint: {
       title: 'Помета на полях',
       emotion: 'thinking',
-      text: `Перечитай три опорных слова. Auream означает «золотой», auroram — «рассвет», а clavem — «ключ». В записке говорится не о порте и не о мече.`,
+      text: `Перечитай три опорных слова. Ad portam auream означает «к Золотым воротам», ante auroram — «до рассвета», qui portat clavem — «кто несёт ключ». Сначала должно идти место, затем срок, и лишь потом исполнитель. Порядок фрагментов в копии был нарушен намеренно.`,
       choices: [{ text: 'Вернуться к переводу записки', next: 'c1c_cipher' }]
     },
 
@@ -1909,9 +1923,9 @@
       title: 'Акт III · Сопоставление улик',
       emotion: 'thinking',
       textDynamic: () => {
-        if (state.clues.length === 0) return 'Ты пока ничего не нашёл. Время уходит, а скрипторий пуст.';
+        if (state.clues.length === 0 && !(state.redHerrings || []).length) return 'Ты пока ничего не нашёл. Время уходит, а скрипторий пуст.';
         const coreCount = [CLUES.SEAL, CLUES.FAKE, CLUES.GLOVE].filter(c => state.clues.includes(c)).length;
-        return `Ты раскладываешь на дубовом столе скриптория всё, что удалось собрать за день:\n\n• ${state.clues.join('\n• ')}\n\nКлючевых доказательств вины: ${coreCount} из 3.\n(Нажми на строку улик ниже, чтобы открыть архив досье.)`;
+        return `Ты раскладываешь на дубовом столе скриптория всё, что удалось собрать за день:\n\n• ${state.clues.join('\n• ')}${(state.redHerrings || []).length ? '\n\nОбманки:\n• ' + state.redHerrings.join('\n• ') + '\nСледствие: эти записи подброшены для отвода глаз и не засчитываются как доказательства.' : ''}\n\nКлючевых доказательств вины: ${coreCount} из 3;\n(Нажми на строку улик ниже, чтобы открыть архив досье.)`;
       },
       dynamicChoices: () => {
         const hasAll = [CLUES.SEAL, CLUES.FAKE, CLUES.GLOVE].every(c => state.clues.includes(c));
@@ -2045,14 +2059,16 @@
         const clueCount = state.clues.length;
         const branchCount = ['khartsmen','grigory','soranzo','gate'].filter(key => state.branchesDone[key]).length;
         const errors = state.deductionErrors || 0;
+        const redCount = (state.redHerrings || []).length;
         const rank = clueCount === 6 && errors === 0
-          ? 'Хранитель тайны'
+          ? 'Хранитель тайны' + (redCount > 0 ? ' (и разгадал ложный след)' : '')
           : clueCount >= 4 ? 'Дознаватель' : 'Скриптор';
         return `Расследование завершено. Архив сохраняет следы твоего пути.
 
 Улик собрано: ${clueCount} из 6.
 Веток расследовано: ${branchCount} из 4 (Хартсмен, Григорий, Соранцо, Золотые ворота).
-Ошибок в дедукции: ${errors}.
+Ошибок в дедукции: ${errors}.${redCount ? `
+Ложных следов обнаружено: ${redCount}.` : ''}
 
 Твоё звание: «${rank}».\n\nКодекс исчез из летописей, но не из памяти. Пока хотя бы одна рукопись переживает огонь и осаду, Константинополь продолжает говорить с будущими поколениями.`;
       },
@@ -2267,6 +2283,7 @@
     if (choice.action === 'reset_book') {
       state.scene = 's0_prologue';
       state.clues = [];
+      state.redHerrings = [];
       state.branchesDone = { ...DEFAULT_BRANCHES };
       state.history = [];
       state.deductionErrors = 0;
@@ -2314,6 +2331,9 @@
       }
       if (choice.addClue && !state.clues.includes(choice.addClue)) {
         state.clues.push(choice.addClue);
+      }
+      if (choice.addRedHerring && !state.redHerrings.includes(choice.addRedHerring)) {
+        state.redHerrings.push(choice.addRedHerring);
       }
       if (choice.markBranch) state.branchesDone[choice.markBranch] = true;
       state.updatedAt = Date.now();
