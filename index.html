@@ -48,6 +48,8 @@
       background:
         radial-gradient(circle at 50% 28%, rgba(255, 185, 75, 0.22), transparent 45%),
         radial-gradient(circle at 50% 60%, #1e130a 0%, #0a0603 75%, #050301 100%);
+      isolation: isolate;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -62,6 +64,49 @@
       pointer-events: none;
     }
 
+    #splash-bg-image {
+      position: absolute;
+      inset: -8px;
+      z-index: -2;
+      width: calc(100% + 16px);
+      height: calc(100% + 16px);
+      object-fit: cover;
+      filter: blur(2px) brightness(0.42) saturate(0.82);
+      opacity: 0.9;
+      transition: opacity .3s ease;
+    }
+    #splash-bg-image.failed { opacity: 0; }
+    #splash::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(7,4,2,.82), rgba(13,8,4,.72) 48%, rgba(5,3,2,.86)),
+        radial-gradient(circle at 50% 35%, rgba(207,133,44,.12), transparent 56%);
+    }
+    .splash-atmosphere {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .splash-atmosphere svg { width: 100%; height: 100%; opacity: .8; }
+    .splash-smoke { animation: smokeRise 5s ease-in-out infinite; transform-origin: 50% 100%; }
+    .splash-smoke.s2 { animation-delay: -2.4s; opacity: .45; }
+    @keyframes smokeRise {
+      0% { transform: translate(0, 0) scale(.7); opacity: 0; }
+      30% { opacity: .45; }
+      100% { transform: translate(18px, -90px) scale(1.4); opacity: 0; }
+    }
+    .splash-spark { animation: sparkFloat 7s linear infinite; }
+    @keyframes sparkFloat {
+      0% { transform: translateY(28px); opacity: 0; }
+      25% { opacity: .8; }
+      100% { transform: translateY(-110px); opacity: 0; }
+    }
     .splash-lamp {
       position: relative;
       width: 56px;
@@ -210,7 +255,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 18%;
+      object-position: center 12%;
       opacity: 0;
       transform: scale(1.02);
       transition: opacity 0.45s ease, transform 0.7s ease;
@@ -331,11 +376,27 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 10px 14px max(16px, env(safe-area-inset-bottom));
-      gap: 8px;
+      padding: 0;
+      gap: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #140e09 0%, #0d0905 100%);
+    }
+    #story-scroll {
+      flex: 1;
       min-height: 0;
       overflow-y: auto;
-      background: linear-gradient(180deg, #140e09 0%, #0d0905 100%);
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #choices-footer {
+      flex-shrink: 0;
+      padding: 8px 14px max(16px, env(safe-area-inset-bottom));
+      background: #0d0905;
+      border-top: 1px solid rgba(217, 173, 95, 0.18);
     }
 
     #nav-row {
@@ -395,12 +456,10 @@
       flex-direction: column;
       gap: 8px;
       flex-shrink: 0;
-      position: sticky;
-      bottom: 0;
-      z-index: 20;
-      margin-top: auto;
-      background: linear-gradient(180deg, transparent, #0d0905 30%);
-      padding-top: 8px;
+      position: static;
+      margin: 0;
+      padding: 0;
+      background: none;
     }
 
     .choice-btn {
@@ -491,6 +550,36 @@
 
 <!-- ЭКРАН ВХОДА / ПРЕЛОАДЕР -->
 <div id="splash">
+  <img id="splash-bg-image" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/shelf_books.png.png.png" alt="">
+  <div class="splash-atmosphere" aria-hidden="true">
+    <svg viewBox="0 0 420 800" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="splashGlow"><stop offset="0" stop-color="#ffd783" stop-opacity=".5"/><stop offset="1" stop-color="#d47a25" stop-opacity="0"/></radialGradient>
+        <linearGradient id="splashWax" x1="0" x2="1"><stop stop-color="#f8e9c7"/><stop offset=".5" stop-color="#c9b184"/><stop offset="1" stop-color="#78603d"/></linearGradient>
+      </defs>
+      <circle cx="210" cy="370" r="180" fill="url(#splashGlow)"/>
+      <g class="splash-smoke" fill="none" stroke="#d7c09a" stroke-width="3" stroke-linecap="round">
+        <path d="M210 310 C170 260 250 235 207 185 C180 150 232 130 220 92" opacity=".38"/>
+      </g>
+      <g class="splash-smoke s2" fill="none" stroke="#d7c09a" stroke-width="2" stroke-linecap="round">
+        <path d="M222 312 C260 270 190 235 230 195 C265 160 210 128 238 78" opacity=".32"/>
+      </g>
+      <g transform="translate(210 390)">
+        <path d="M-20 0 Q-24 34 -19 78 L19 78 Q24 34 20 0Z" fill="url(#splashWax)" stroke="#8b6c3e" stroke-width="2"/>
+        <path d="M0 5 L0 -10" stroke="#25170c" stroke-width="3"/>
+        <path d="M0 -12 C-25 -38 -8 -65 0 -88 C13 -60 24 -34 0 -12Z" fill="#ffb63f"/>
+        <path d="M0 -16 C-10 -34 -3 -48 1 -59 C10 -39 10 -25 0 -16Z" fill="#fff1bc"/>
+        <ellipse cx="0" cy="-12" rx="66" ry="80" fill="url(#splashGlow)"/>
+      </g>
+      <g fill="#ffd88b">
+        <circle class="splash-spark" cx="62" cy="610" r="2" style="animation-delay:-1s"/>
+        <circle class="splash-spark" cx="128" cy="680" r="1.5" style="animation-delay:-3s"/>
+        <circle class="splash-spark" cx="320" cy="580" r="2" style="animation-delay:-4s"/>
+        <circle class="splash-spark" cx="360" cy="700" r="1.4" style="animation-delay:-2s"/>
+        <circle class="splash-spark" cx="270" cy="650" r="1.8" style="animation-delay:-5s"/>
+      </g>
+    </svg>
+  </div>
   <div class="splash-lamp">
     <div class="glow"></div>
     <div class="flame"></div>
@@ -523,10 +612,6 @@
            src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
       <img class="portrait-layer" data-emotion="thinking"
            src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_thinking.png.png" alt="">
-      <img class="portrait-layer" data-emotion="determined"
-           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_determined.png.png" alt="">
-      <img class="portrait-layer" data-emotion="shocked"
-           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_shocked.png.png" alt="">
     </div>
 
     <!-- Главная полка хроник -->
@@ -852,6 +937,7 @@
   </div>
 
   <div id="story-panel">
+    <div id="story-scroll">
     <div id="nav-row">
       <div class="nav-left">
         <button class="nav-btn" id="btn-shelf" style="display:none;">🏠 Полка</button>
@@ -864,7 +950,10 @@
     <div id="scene-title">Скрипторий</div>
     <div id="scene-text"></div>
     <div id="clue-bar"></div>
-    <div class="choices" id="choices-container"></div>
+    </div>
+    <div id="choices-footer">
+      <div class="choices" id="choices-container"></div>
+    </div>
   </div>
 </div>
 
@@ -911,7 +1000,7 @@
       `metochites_${name}.png.png`,
       `metochites_${name}.png`
     ];
-    if (['thinking', 'determined', 'shocked'].includes(name)) {
+    if (name === 'thinking') {
       candidates.push(
         'https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_calm.png.png',
         'metochites_calm.png.png'
@@ -1304,6 +1393,7 @@
     clues: [],
     branchesDone: { ...DEFAULT_BRANCHES },
     history: [],
+    deductionErrors: 0,
     hasStarted: false,
     updatedAt: 0
   };
@@ -1314,6 +1404,7 @@
       clues: state.clues,
       branchesDone: state.branchesDone,
       history: state.history.slice(-18),
+      deductionErrors: state.deductionErrors || 0,
       hasStarted: state.hasStarted,
       updatedAt: state.updatedAt || Date.now()
     };
@@ -1327,6 +1418,7 @@
       state.branchesDone = { ...DEFAULT_BRANCHES, ...data.branchesDone };
     }
     if (Array.isArray(data.history)) state.history = data.history.slice(-18);
+    state.deductionErrors = Math.max(0, Number(data.deductionErrors) || 0);
     state.hasStarted = Boolean(data.hasStarted || (data.scene && data.scene !== 's0_prologue' && data.scene !== 'shelf'));
     state.updatedAt = Number(data.updatedAt) || Date.now();
   }
@@ -1372,7 +1464,7 @@
         branchesDone: payload.branchesDone
       });
     } catch (error) {
-      console.warn('Не удалось сохранить прогресс в архив:', error.message);
+      // Ошибка облачной синхронизации не должна прерывать игру или показывать плашки.
     }
   }
 
@@ -1385,7 +1477,7 @@
         const response = await gameApi('/progress?book_id=' + encodeURIComponent(BOOK_ID));
         if (response.progress) candidates.push(response.progress);
       } catch (error) {
-        console.warn('Не удалось загрузить прогресс из архива:', error.message);
+        // При недоступности архива используем локальную копию и Telegram CloudStorage.
       }
     }
     if (!candidates.length) return null;
@@ -1459,7 +1551,19 @@
 
 Цепи перерезаны. Пюпитр пуст. Кодекса нет.`,
       choices: [
-        { text: 'Осмотреть место преступления', next: 's1_discovery', sfx: 'page' }
+        { text: 'Поговорить с привратником у Святой Софии', next: 's0b_gate', sfx: 'page' }
+      ]
+    },
+
+    s0b_gate: {
+      title: 'У ворот Святой Софии · Ночь 27 мая',
+      emotion: 'calm',
+      text: `У боковой калитки Святой Софии тебя останавливает привратник — пожилой человек с усталым лицом и связкой ключей на поясе. Он долго молчит, прежде чем признаться: минувшей ночью видел человека в тёмном плаще. Тот нёс тяжёлый свёрток, прижимая его к груди, и двигался со стороны скриптория.
+
+«Я хотел окликнуть его, — шепчет привратник, — но за воротами стояли двое вооружённых. Я побоялся поднять тревогу. На руке незнакомца мелькнула перчатка — толстая, с двойным швом. А на пальце блеснуло что-то похожее на печать».`,
+      choices: [
+        { text: 'Показать привратнику печать и спросить, узнаёт ли он знак', next: 's1_discovery' },
+        { text: 'Спросить подробнее о тяжёлой перчатке', next: 's1_discovery' }
       ]
     },
 
@@ -1563,12 +1667,23 @@
       emotion: 'thinking',
       text: `На его столе — черновые листы: переписчик сверял повреждённые места «Кодекса Анемас» с более поздними списками.
 
-Ты замечаешь на полях свежую помету красными чернилами: «Страница с печатью вырезана ещё при Михаиле VIII?..» Чернила смазаны — Хартсмен писал это сегодня ночью, уже после кражи.
+Ты замечаешь на полях свежую помету красными чернилами: «Страница с печатью вырезана ещё при Михаиле VIII?..» Чернила смазаны — Хартсмен писал это сегодня ночью, уже после кражи. Рядом видны следы свежего воска, а нажим пера меняется в середине строки: будто писавший торопился и несколько раз возвращался к одной букве.
 
 «Я лишь хотел проверить подлинность, — бормочет он. — Но в полночь в скрипторий вошёл человек в тяжёлом плаще. Я спрятался за стеллажом. Он забрал рукопись и ушёл вниз, к подземелью. Я не видел лица — только перчатку и перстень на пальце».`,
       choices: [
         { text: 'Спросить, почему он не поднял тревогу', next: 'a1c_fear' },
-        { text: 'Попросить проводить в подземелье Анемас', next: 'a2_trust_khartsmen' }
+        { text: 'Попросить проводить в подземелье Анемас', next: 'a2_trust_khartsmen' },
+        { text: 'Сверить почерк с эталоном', next: 'a1d_handwriting' }
+      ]
+    },
+
+    a1d_handwriting: {
+      title: 'Почерк на полях',
+      emotion: 'thinking',
+      text: `Ты сравниваешь наклон букв с подлинной записью из старого каталога. Почерк Хартсмена совпадает, но красная помета сделана рукой человека, который держал перо непривычно — возможно, ночной гость оставил её сам.`,
+      choices: [
+        { text: 'Вернуться к Хартсмену и потребовать печать', next: 'a2_pressure_khartsmen' },
+        { text: 'Попросить показать подземный ход', next: 'a2_trust_khartsmen' }
       ]
     },
 
@@ -1703,16 +1818,25 @@
     },
 
     c1c_cipher: {
-      title: 'Улика · Латинский шифр',
+      title: 'Улика · Латинская записка',
       emotion: 'thinking',
       text: `Ты поднимаешь скомканный обрывок пергамента. Почерк беглый, италийский, но фраза выписана латынью с вкраплением греческих букв:
 
-«...ad portam auream... ante auroram... qui portat clavem...» — «...к Золотым воротам... до рассвета... кто несёт ключ...»
+«...ad portam auream... ante auroram... qui portat clavem...»
 
-Это не венецианский торговый счёт. Это донесение или приказ о выносе рукописи через Золотые ворота до рассвета.`,
+Соранцо утверждает, что это не торговая запись. Переведи фразу точно: направление, время и тот, кто несёт ключ.`,
       choices: [
-        { text: 'Вернуться в скрипторий и проверить Соранцо', next: 'c2_follow_soranzo', addClue: CLUES.CIPHER }
+        { text: '«...к Золотым воротам... до рассвета... кто несёт ключ...»', next: 'c2_follow_soranzo', addClue: CLUES.CIPHER, gold: true, sfx: 'clue' },
+        { text: '«...к воротам святого Романа... после заката... кто несёт меч...»', next: 'c1c_cipher_hint' },
+        { text: '«...в порт Золотого Рога... на рассвете... кто несёт товар...»', next: 'c1c_cipher_hint' }
       ]
+    },
+
+    c1c_cipher_hint: {
+      title: 'Помета на полях',
+      emotion: 'thinking',
+      text: `Перечитай три опорных слова. Auream означает «золотой», auroram — «рассвет», а clavem — «ключ». В записке говорится не о порте и не о мече.`,
+      choices: [{ text: 'Вернуться к переводу записки', next: 'c1c_cipher' }]
     },
 
     c1c_port: {
@@ -1887,11 +2011,37 @@
       choices: [
         { text: 'Узнать альтернативную судьбу архива', action: 'resolve_ending', gold: true },
         { text: 'Поделиться историей с друзьями', action: 'share' },
+        { text: 'Закрыть досье и увидеть итоги', next: 'e_summary', gold: true },
         { text: 'Пройти главу заново', action: 'reset_book', subtle: true },
         { text: '← На полку хроник', next: 'shelf', subtle: true }
       ]
     },
 
+
+    e_summary: {
+      title: 'Досье закрыто',
+      emotion: 'calm',
+      textDynamic: () => {
+        const clueCount = state.clues.length;
+        const branchCount = Object.values(state.branchesDone).filter(Boolean).length;
+        const errors = state.deductionErrors || 0;
+        const rank = clueCount === 6 && errors === 0
+          ? 'Хранитель тайны'
+          : clueCount >= 4 ? 'Дознаватель' : 'Скриптор';
+        return `Расследование завершено. Архив сохраняет следы твоего пути.
+
+Собрано улик: ${clueCount} из 6.
+Расследовано веток: ${branchCount} из 4.
+Ошибок в дедукции: ${errors}.
+
+Твоё звание: «${rank}».`;
+      },
+      choices: [
+        { text: 'Поделиться результатом', action: 'share' },
+        { text: 'Пройти заново', action: 'reset_book', gold: true },
+        { text: 'На полку хроник', next: 'shelf', subtle: true }
+      ]
+    },
 
     ending_city_rescue: {
       title: 'Альтернативный финал · Спасение города',
@@ -1900,7 +2050,8 @@
 
 Это вымышленная ветвь истории Скриптория; реальные исторические события 1453 года от этого не меняются.`,
       choices: [
-        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', gold: true },
+        { text: 'Закрыть досье и увидеть итоги', next: 'e_summary', gold: true },
+        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', subtle: true },
         { text: 'Вернуться к эпилогу', next: 'e_epilogue', subtle: true }
       ]
     },
@@ -1912,7 +2063,8 @@
 
 Это вымышленная ветвь истории Скриптория; реальные исторические события 1453 года от этого не меняются.`,
       choices: [
-        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', gold: true },
+        { text: 'Закрыть досье и увидеть итоги', next: 'e_summary', gold: true },
+        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', subtle: true },
         { text: 'Вернуться к эпилогу', next: 'e_epilogue', subtle: true }
       ]
     },
@@ -1922,7 +2074,8 @@
       emotion: 'calm',
       text: `Ты не смог склонить ни одну из сторон к союзу. Но ты сделал то, ради чего жил: собрал учеников, упаковал хроники и спрятал копии в подземных нишах. Город пал, огонь поглотил скрипторий, однако рукописи пережили своих владельцев. История не сохранила стены — она сохранила память.`,
       choices: [
-        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', gold: true },
+        { text: 'Закрыть досье и увидеть итоги', next: 'e_summary', gold: true },
+        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', subtle: true },
         { text: 'Вернуться к эпилогу', next: 'e_epilogue', subtle: true }
       ]
     },
@@ -1932,7 +2085,8 @@
       emotion: 'scared',
       text: `Свеча погасла, и вместе с ней исчезла уверенность в собственных выводах. Ты больше не отличаешь настоящую печать от подделки, а каждый шорох кажется новым признанием. На полях рукописи ты снова и снова выводишь одно слово — «Анемас». Улики остались на столе, но связать их уже некому.`,
       choices: [
-        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', gold: true },
+        { text: 'Закрыть досье и увидеть итоги', next: 'e_summary', gold: true },
+        { text: 'Начать книгу заново с другой судьбой', action: 'reset_book', subtle: true },
         { text: 'Вернуться к эпилогу', next: 'e_epilogue', subtle: true }
       ]
     },
@@ -1962,6 +2116,8 @@
   // ===== DOM =====
   const splash = document.getElementById('splash');
   const splashStatus = document.getElementById('splash-status');
+  const splashBgImage = document.getElementById('splash-bg-image');
+  if (splashBgImage) splashBgImage.addEventListener('error', () => splashBgImage.classList.add('failed'));
   const splashEnter = document.getElementById('splash-enter');
 
   const sceneStage = document.getElementById('scene-stage');
@@ -1972,7 +2128,7 @@
   const layers = document.querySelectorAll('.portrait-layer');
   // Новые портреты подхватываются автоматически; до их публикации используется
   // ближайший из уже имеющихся образов, чтобы сцена не оставалась пустой.
-  const emotionFallback = { thinking: 'calm', determined: 'suspicious', shocked: 'scared' };
+  const emotionFallback = { thinking: 'calm' };
   layers.forEach(img => {
     const useFallback = () => {
       if (img.dataset.fallbackApplied === '1') return;
@@ -2003,7 +2159,7 @@
 
 
   function setEmotion(emotion) {
-    const supported = ['calm', 'suspicious', 'scared', 'thinking', 'determined', 'shocked'];
+    const supported = ['calm', 'suspicious', 'scared', 'thinking'];
     const nextEmotion = supported.includes(emotion) ? emotion : 'calm';
     state.emotion = nextEmotion;
     layers.forEach(img => img.classList.toggle('active', img.dataset.emotion === nextEmotion));
@@ -2087,6 +2243,7 @@
       state.clues = [];
       state.branchesDone = { ...DEFAULT_BRANCHES };
       state.history = [];
+      state.deductionErrors = 0;
       state.hasStarted = false;
       state.updatedAt = Date.now();
       AudioEngine.playSfx('intro');
@@ -2124,6 +2281,7 @@
     }
 
     if (choice.next) {
+      if (/^d_wrong[1-4]$/.test(choice.next)) state.deductionErrors = (state.deductionErrors || 0) + 1;
       if (!scenes[choice.next]?.shelf && state.scene && !scenes[state.scene]?.shelf) {
         state.history.push(state.scene);
         if (state.history.length > 20) state.history.shift();
