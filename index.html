@@ -1369,13 +1369,31 @@
 
   const modal = document.getElementById('modal');
   const modalBody = document.getElementById('modal-body');
+  const modalTitle = document.getElementById('modal-title');
   document.getElementById('modal-close').onclick = () => modal.classList.remove('open');
   modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
 
+  function openLegendArchive() {
+    const unlocked = [
+      state.clues.includes(CLUES.WAX),
+      state.clues.includes(CLUES.SEAL) || state.branchesDone.gate,
+      state.clues.includes(CLUES.GLOVE) || state.clues.includes(CLUES.SEAL),
+      state.branchesDone.gate || state.scene === 'e_epilogue' || state.scene === 'e_summary'
+    ];
+    const cards = [
+      ['Золотые ворота и темница Анемас','Под Золотыми воротами веками хранились предания о темнице Анемас. В хрониках её связывали с подземными ходами и тайнами, которые предпочитали не записывать открыто.'],
+      ['Святая София в ночь на 28 мая 1453','В последние дни осады храм стал убежищем для горожан и местом молитвы перед неизвестным рассветом. В эту ночь каждый шорох казался вестью о судьбе города.'],
+      ['Печать Палеологов и Константин XI','Императорский вензель был знаком власти и подлинности документов. В расследовании даже фрагмент оттиска способен связать незаметную находку с дворцовым окружением.'],
+      ['Влахернский дворец и последний штурм','Дворец Влахерн хранил память о церемониях и последних решениях двора. Когда город пал, судьба многих рукописей и реликвий растворилась в хаосе последних часов.']
+    ];
+    modalTitle.textContent = 'Архив легенд';
+    modalBody.innerHTML = cards.map((card,i) => `<div class="clue-item"><b>${card[0]}</b><span>${unlocked[i] ? card[1] : 'Текст ещё не расшифрован. Найди связанную улику или открой соответствующую ветвь расследования.'}</span></div>`).join('');
+    modal.classList.add('open');
+  }
   document.getElementById('clue-bar').onclick = () => {
     if (!state.clues.length) return;
-    haptic();
-    AudioEngine.playSfx('page');
+    haptic(); AudioEngine.playSfx('page');
+    modalTitle.textContent = 'Архив улик';
     modalBody.innerHTML = state.clues.map(c => {
       const desc = CLUE_DETAILS[c] || 'Важная находка, проливающая свет на кражу.';
       return `<div class="clue-item"><b>${c}</b><span>${desc}</span></div>`;
@@ -1402,7 +1420,7 @@
     return {
       scene: state.scene,
       clues: state.clues,
-      branchesDone: state.branchesDone,
+      branchesDone: { ...state.branchesDone, _deductionErrors: state.deductionErrors || 0 },
       history: state.history.slice(-18),
       deductionErrors: state.deductionErrors || 0,
       hasStarted: state.hasStarted,
@@ -1416,6 +1434,7 @@
     if (Array.isArray(data.clues)) state.clues = data.clues;
     if (data.branchesDone && typeof data.branchesDone === 'object') {
       state.branchesDone = { ...DEFAULT_BRANCHES, ...data.branchesDone };
+      if (data.deductionErrors == null && data.branchesDone._deductionErrors != null) state.deductionErrors = Math.max(0, Number(data.branchesDone._deductionErrors) || 0);
     }
     if (Array.isArray(data.history)) state.history = data.history.slice(-18);
     state.deductionErrors = Math.max(0, Number(data.deductionErrors) || 0);
@@ -1503,7 +1522,7 @@
             gold: true
           },
           {
-            text: '📕 II. Печать Палеолога — тайны императорского двора (в работе)',
+            text: '📕 II. Печать Палеолога — открыть предание',
             next: 'soon_book_2',
             subtle: true
           },
@@ -1513,6 +1532,7 @@
             subtle: true
           }
         ];
+        choices.push({ text: '📜 Архив легенд', action: 'open_legend', subtle: true });
         if (sceneSaved) {
           choices.push({
             text: '↺ Начать «Кодекс Анемас» заново',
@@ -1527,7 +1547,7 @@
     soon_book_2: {
       title: 'Глава II · Печать Палеолога',
       shelf: true,
-      text: 'Следующий манускрипт ещё переписывают при свечах в глубине скриптория.\n\nНовая хроника откроется на полке позже — следи за обновлениями.',
+      text: `Константинополь, 1261 год. После долгих лет изгнания византийцы возвращаются в город, и над Золотыми воротами вновь поднимают императорские знамёна. Михаил VIII Палеолог готовится восстановить двор и церемонии, но в сокровищнице не хватает одной вещи — древней печати, которой скрепляли указы первых императоров династии.\n\nПоследний хранитель утверждал, что видел её в ночь возвращения флота. Утром ларец оказался заперт изнутри, а на пыли остался след кольца, которого не было ни у одного из придворных.\n\nВ новом манускрипте ждёт история о власти, памяти и знаке, способном подтвердить право на трон. Пока это лишь предисловие к следующей хронике.`,
       choices: [{ text: '← Назад на полку хроник', next: 'shelf', subtle: true }]
     },
 
@@ -2023,7 +2043,7 @@
       emotion: 'calm',
       textDynamic: () => {
         const clueCount = state.clues.length;
-        const branchCount = Object.values(state.branchesDone).filter(Boolean).length;
+        const branchCount = ['khartsmen','grigory','soranzo','gate'].filter(key => state.branchesDone[key]).length;
         const errors = state.deductionErrors || 0;
         const rank = clueCount === 6 && errors === 0
           ? 'Хранитель тайны'
@@ -2034,12 +2054,13 @@
 Расследовано веток: ${branchCount} из 4.
 Ошибок в дедукции: ${errors}.
 
-Твоё звание: «${rank}».`;
+Твоё звание: «${rank}».\n\nКодекс исчез из летописей, но не из памяти. Пока хотя бы одна рукопись переживает огонь и осаду, Константинополь продолжает говорить с будущими поколениями.`;
       },
       choices: [
-        { text: 'Поделиться результатом', action: 'share' },
+        { text: 'Поделиться', action: 'share' },
+        { text: '📜 Открыть архив легенд', action: 'open_legend' },
         { text: 'Пройти заново', action: 'reset_book', gold: true },
-        { text: 'На полку хроник', next: 'shelf', subtle: true }
+        { text: '← На полку хроник', next: 'shelf', subtle: true }
       ]
     },
 
@@ -2235,6 +2256,11 @@
       const savedScene = scenes[state.scene] && !scenes[state.scene].shelf ? state.scene : 's0_prologue';
       renderScene(savedScene, { silent: true });
       await saveCloud();
+      return;
+    }
+
+    if (choice.action === 'open_legend') {
+      openLegendArchive();
       return;
     }
 
