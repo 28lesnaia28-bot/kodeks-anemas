@@ -1437,7 +1437,7 @@
       if (data.deductionErrors == null && data.branchesDone._deductionErrors != null) state.deductionErrors = Math.max(0, Number(data.branchesDone._deductionErrors) || 0);
     }
     if (Array.isArray(data.history)) state.history = data.history.slice(-18);
-    state.deductionErrors = Math.max(0, Number(data.deductionErrors) || 0);
+    state.deductionErrors = Math.max(0, Number(data.deductionErrors ?? data.branchesDone?._deductionErrors) || 0);
     state.hasStarted = Boolean(data.hasStarted || (data.scene && data.scene !== 's0_prologue' && data.scene !== 'shelf'));
     state.updatedAt = Number(data.updatedAt) || Date.now();
   }
@@ -2050,8 +2050,8 @@
           : clueCount >= 4 ? 'Дознаватель' : 'Скриптор';
         return `Расследование завершено. Архив сохраняет следы твоего пути.
 
-Собрано улик: ${clueCount} из 6.
-Расследовано веток: ${branchCount} из 4.
+Улик собрано: ${clueCount} из 6.
+Веток расследовано: ${branchCount} из 4 (Хартсмен, Григорий, Соранцо, Золотые ворота).
 Ошибок в дедукции: ${errors}.
 
 Твоё звание: «${rank}».\n\nКодекс исчез из летописей, но не из памяти. Пока хотя бы одна рукопись переживает огонь и осаду, Константинополь продолжает говорить с будущими поколениями.`;
