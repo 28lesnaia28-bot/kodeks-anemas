@@ -172,7 +172,7 @@ def put_progress():
         raise ApiError("Некорректный архив улик.")
     branches = body.get("branchesDone", {})
     allowed_branches = {"khartsmen", "grigory", "soranzo", "gate", "arseniy", "genoa", "keeper", "chancery"}
-    if not isinstance(branches, dict) or set(branches) - (allowed_branches | {"_deductionErrors", "_redHerrings"}):
+    if not isinstance(branches, dict) or set(branches) - (allowed_branches | {"_deductionErrors", "_redHerrings", "_resumeScene"}):
         raise ApiError("Некорректные отметки расследования.")
     if any(type(branches.get(k, False)) is not bool for k in allowed_branches):
         raise ApiError("Некорректные отметки расследования.")
