@@ -279,6 +279,8 @@
       animation: breathe 5s infinite ease-in-out;
     }
     #kirill-svg-fallback.has-kirill-png { opacity: 0; pointer-events: none; }
+    #kirill-svg-fallback:not(.has-kirill-png) { opacity: 1; }
+    #kirill-svg-fallback .fallback-caption { font: 600 15px Georgia, serif; fill: #e4c78d; letter-spacing: .5px; }
     .kirill-svg-state { opacity: 0; transition: opacity .45s ease; }
     .kirill-svg-state.active { opacity: 1; }
     #kirill-placeholder {
@@ -431,22 +433,18 @@
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
-      padding: 6px 14px 36px;
+      padding: 10px 14px 40px;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      scroll-padding-bottom: 36px;
+      scroll-padding-bottom: 40px;
     }
     #choices-footer {
-      flex: 0 0 auto;
-      position: relative;
-      z-index: 20;
+      flex-shrink: 0;
       padding: 8px 14px max(16px, env(safe-area-inset-bottom));
       background: #0d0905;
-      background-color: #0d0905;
-      border-top: 1px solid rgba(217, 173, 95, 0.24);
-      box-shadow: 0 -5px 14px rgba(0,0,0,.24);
+      border-top: 1px solid rgba(217,173,95,0.18);
     }
 
     #nav-row {
@@ -661,10 +659,10 @@
       <img class="portrait-layer" data-hero="metochites" data-emotion="scared" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
       <img class="portrait-layer" data-hero="metochites" data-emotion="thinking" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_thinking.png.png" alt="">
 
-      <img class="portrait-layer" data-hero="kirill" data-emotion="calm" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png.png" alt="">
-      <img class="portrait-layer" data-hero="kirill" data-emotion="suspicious" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png.png" alt="">
-      <img class="portrait-layer" data-hero="kirill" data-emotion="scared" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png.png" alt="">
-      <img class="portrait-layer" data-hero="kirill" data-emotion="thinking" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_thinking.png" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_thinking.png.png" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="calm" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png.png.png?v=3" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="suspicious" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png.png.png?v=3" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="scared" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png.png.png?v=3" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="thinking" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png.png.png?v=3" alt="">
 
       <svg id="kirill-svg-fallback" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Кирилл Мелитениот, хартофилакс, Константинополь, 1261">
         <defs>
@@ -675,6 +673,7 @@
           <filter id="k-shadow"><feGaussianBlur stdDeviation="9"/></filter>
         </defs>
         <rect width="600" height="420" fill="url(#k-wall)"/>
+        <text class="fallback-caption" x="300" y="402" text-anchor="middle">Кирилл Мелитениот · 1261</text>
         <path d="M0 0H600V420H0Z" fill="#080605" opacity=".22"/>
         <path d="M0 0H600V420H0Z" fill="none" stroke="#b48b50" stroke-opacity=".35" stroke-width="5"/>
         <ellipse cx="92" cy="210" rx="125" ry="180" fill="url(#k-light)"/>
@@ -1124,22 +1123,52 @@
     });
   }
 
-  document.querySelectorAll('.portrait-layer').forEach((img) => {
-    const name = img.dataset.emotion;
-    const candidates = [
-      `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_${name}.png.png`,
-      `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_${name}.png`,
-      `metochites_${name}.png.png`,
-      `metochites_${name}.png`
-    ];
-    if (name === 'thinking') {
-      candidates.push(
-        'https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_calm.png.png',
-        'metochites_calm.png.png'
-      );
+  // Портреты загружаются лениво только для героя активной книги.
+  // Это не позволяет URL Метохита попасть в слои Кирилла и наоборот.
+  function portraitCandidates(hero, emotion) {
+    if (hero === 'kirill') {
+      const file = emotion === 'thinking' ? 'kirill_calm' : `kirill_${emotion}`;
+      return [
+        `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/${file}.png.png.png?v=3`,
+        `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/${file}.png.png?v=3`,
+        `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/${file}.png?v=3`
+      ];
     }
-    setupImageFallback(img, candidates);
-  });
+    const file = emotion === 'thinking' ? 'metochites_calm' : `metochites_${emotion}`;
+    return [
+      `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/${file}.png.png`,
+      `https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/${file}.png`,
+      `${file}.png.png`,
+      `${file}.png`
+    ];
+  }
+  function loadPortraitLayer(img, hero) {
+    if (!img || img.dataset.loaded === '1' || img.dataset.loading === '1') return;
+    const candidates = portraitCandidates(hero, img.dataset.emotion || 'calm');
+    img.dataset.loading = '1';
+    img.dataset.candidateIndex = '0';
+    img.dataset.heroLoadedFor = hero;
+    img.onerror = () => {
+      const next = Number(img.dataset.candidateIndex || 0) + 1;
+      if (next < candidates.length) {
+        img.dataset.candidateIndex = String(next);
+        img.src = candidates[next];
+      } else {
+        img.dataset.loading = '0';
+        img.dataset.loaded = '0';
+        img.removeAttribute('src');
+        img.classList.remove('active');
+        if (hero === 'kirill') kirillSvg?.classList.remove('has-kirill-png');
+      }
+    };
+    img.onload = () => {
+      img.dataset.loading = '0';
+      img.dataset.loaded = '1';
+      img.classList.add('loaded');
+      refreshPortrait();
+    };
+    img.src = candidates[0];
+  }
 
   const shelfImage = document.getElementById('shelf-image');
   setupImageFallback(shelfImage, [
@@ -1683,6 +1712,13 @@
     return null;
   }
 
+  function sceneBelongsToBook(sceneId, bookId) {
+    if (!sceneId || !scenes[sceneId] || scenes[sceneId].shelf) return false;
+    return bookId === 'pechat'
+      ? sceneId.startsWith('p2_')
+      : sceneId.startsWith('s0_') || sceneId.startsWith('e_') || sceneId.startsWith('d_') || sceneId.startsWith('ending_');
+  }
+
   function activateBook(bookId, data = null) {
     if (bookId !== 'anemas' && bookId !== 'pechat') return;
     bookStates[activeBookId] = state;
@@ -1691,6 +1727,8 @@
     state.bookId = bookId;
     state.hero = BOOK_CONFIG[bookId]?.hero || 'metochites';
     if (data) applyData(data);
+    if (!sceneBelongsToBook(state.resumeScene, bookId)) state.resumeScene = null;
+    if (!sceneBelongsToBook(state.scene, bookId)) state.scene = bookId === 'pechat' ? 'p2_prologue' : 's0_prologue';
     refreshPortrait();
     saveActiveBookId();
     saveLastView('game');
@@ -2755,50 +2793,40 @@ C — ante auroram`,
   const kirillSvg = document.getElementById('kirill-svg-fallback');
   const kirillSvgStates = [...document.querySelectorAll('.kirill-svg-state')];
   function refreshPortrait() {
-    const hero = BOOK_CONFIG[activeBookId]?.hero || state.hero || 'metochites';
+    const hero = BOOK_CONFIG[activeBookId]?.hero || 'metochites';
     const requestedEmotion = ['calm','suspicious','scared','thinking'].includes(state.emotion) ? state.emotion : 'calm';
     portraitStage.dataset.hero = hero;
+
     if (hero === 'kirill') {
+      // Ни один слой Метохита не может быть видим в Главе II.
       metochitesLayers.forEach(img => img.classList.remove('active'));
       kirillLayers.forEach(img => {
-        if (!img.dataset.requested) {
-          img.dataset.requested = '1';
-          img.src = img.dataset.src;
-        }
+        img.classList.remove('active');
+        loadPortraitLayer(img, 'kirill');
       });
-      const pngTarget = kirillLayers.find(img => img.dataset.emotion === requestedEmotion && img.dataset.loaded === '1')
-        || (requestedEmotion === 'thinking' ? kirillLayers.find(img => img.dataset.emotion === 'calm' && img.dataset.loaded === '1') : null);
+      const targetEmotion = requestedEmotion === 'thinking' ? 'calm' : requestedEmotion;
+      const pngTarget = kirillLayers.find(img =>
+        img.dataset.emotion === targetEmotion && img.dataset.loaded === '1'
+      );
       kirillLayers.forEach(img => img.classList.toggle('active', img === pngTarget));
-      const svgEmotion = requestedEmotion;
-      kirillSvgStates.forEach(group => group.classList.toggle('active', group.dataset.emotion === svgEmotion));
+      kirillSvgStates.forEach(group => group.classList.toggle('active', group.dataset.emotion === requestedEmotion));
       kirillSvg?.classList.toggle('has-kirill-png', Boolean(pngTarget));
       return;
     }
+
+    // При возврате в Главу I включаются только изображения Метохита.
     kirillLayers.forEach(img => img.classList.remove('active'));
     kirillSvg?.classList.remove('has-kirill-png');
     metochitesLayers.forEach(img => {
-      if (!img.dataset.requested) {
-        img.dataset.requested = '1';
-        img.src = img.dataset.src;
-      }
+      img.classList.remove('active');
+      loadPortraitLayer(img, 'metochites');
     });
-    const target = metochitesLayers.find(img => img.dataset.emotion === requestedEmotion)
-      || metochitesLayers.find(img => img.dataset.emotion === 'calm');
+    const targetEmotion = requestedEmotion === 'thinking' ? 'calm' : requestedEmotion;
+    const target = metochitesLayers.find(img =>
+      img.dataset.emotion === targetEmotion && img.dataset.loaded === '1'
+    );
     metochitesLayers.forEach(img => img.classList.toggle('active', img === target));
   }
-  kirillLayers.forEach(img => {
-    img.addEventListener('load', () => { img.dataset.loaded = '1'; refreshPortrait(); });
-    img.addEventListener('error', () => {
-      if (img.dataset.fallbackAttempted !== '1') {
-        img.dataset.fallbackAttempted = '1';
-        img.src = img.dataset.fallbackSrc;
-        return;
-      }
-      img.dataset.loaded = '0';
-      refreshPortrait();
-    });
-    if (img.complete && img.naturalWidth > 0) img.dataset.loaded = '1';
-  });
   const btnShelf = document.getElementById('btn-shelf');
   const btnBack = document.getElementById('btn-back');
   const legendBtn = document.getElementById('btn-legend');
@@ -2861,7 +2889,7 @@ C — ante auroram`,
     choices.forEach(choice => {
       const btn = document.createElement('button');
       const primaryAction = /^(?:Начать расследование|Осмотреть\b|Сопоставить всё|Начать дедукцию|Продолжить расследование|Истинный финал)/i.test(choice.text || '');
-      const singlePrimary = choices.length === 1 && choice.gold && primaryAction;
+      const singlePrimary = choices.length === 1 && choice.gold === true && primaryAction;
       btn.className = 'choice-btn' + (singlePrimary ? ' gold' : '') + (choice.subtle ? ' subtle' : '');
       btn.textContent = choice.text;
       btn.onclick = () => handleChoice(choice);
@@ -2886,9 +2914,9 @@ C — ante auroram`,
       const cloud = await loadCloud(bookId);
       if (cloud && (cloud.updatedAt || 0) >= (state.updatedAt || 0)) applyData(cloud);
       const defaultScene = bookId === 'pechat' ? 'p2_prologue' : 's0_prologue';
-      const resume = state.resumeScene && scenes[state.resumeScene] && !scenes[state.resumeScene].shelf
+      const resume = sceneBelongsToBook(state.resumeScene, bookId)
         ? state.resumeScene
-        : (state.scene && scenes[state.scene] && !scenes[state.scene].shelf ? state.scene : defaultScene);
+        : (sceneBelongsToBook(state.scene, bookId) ? state.scene : defaultScene);
       state.scene = resume;
       state.resumeScene = resume === defaultScene ? null : resume;
       state.updatedAt = Date.now();
@@ -3028,8 +3056,8 @@ C — ante auroram`,
     activateBook(remembered, loadLocal(remembered));
     const cloud = await loadCloud(remembered);
     if (cloud && (Number(cloud.updatedAt) || 0) >= (Number(state.updatedAt) || 0)) applyData(cloud);
-    if (!lastView) lastView = cloud?.view || (cloud?.scene === 'shelf' ? 'shelf' : 'game');
-    const savedScene = [state.resumeScene, state.scene].find(id => id && scenes[id] && !scenes[id].shelf);
+    lastView = state.view || cloud?.view || lastView || 'shelf';
+    const savedScene = [state.resumeScene, state.scene].find(id => sceneBelongsToBook(id, remembered));
     const validResume = Boolean(savedScene);
     if (lastView === 'game' && validResume) {
       state.scene = savedScene;
