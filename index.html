@@ -1498,12 +1498,25 @@
     state.updatedAt = Number(data.updatedAt) || Date.now();
   }
 
+  function saveActiveBookId() {
+    try { localStorage.setItem(ACTIVE_BOOK_KEY, activeBookId); } catch (e) {}
+    try { if (tg?.CloudStorage?.setItem) tg.CloudStorage.setItem(ACTIVE_BOOK_KEY, activeBookId, () => {}); } catch (e) {}
+  }
+  function loadActiveBookIdFromCloud() {
+    return new Promise(resolve => {
+      try {
+        if (!tg?.CloudStorage?.getItem) return resolve(null);
+        tg.CloudStorage.getItem(ACTIVE_BOOK_KEY, (err, value) => resolve(err ? null : value || null));
+      } catch (e) { resolve(null); }
+    });
+  }
+
   function saveLocal() {
     try {
       bookStates[activeBookId] = state;
       localStorage.setItem(storageKey(), JSON.stringify(serialize()));
-      localStorage.setItem(ACTIVE_BOOK_KEY, activeBookId);
     } catch (e) {}
+    saveActiveBookId();
   }
   function loadLocal(bookId = activeBookId) {
     try {
@@ -1524,8 +1537,8 @@
     state = bookStates[bookId] || createBookState(bookId);
     state.bookId = bookId;
     if (data) applyData(data);
+    saveActiveBookId();
     try {
-      localStorage.setItem(ACTIVE_BOOK_KEY, bookId);
       localStorage.setItem(LAST_VIEW_KEY, 'game');
     } catch (e) {}
   }
@@ -2620,7 +2633,8 @@ C — ante auroram`,
     btnBack.style.display = (!isShelfView && state.history.length > 0) ? 'inline-block' : 'none';
     const legendBtn = document.getElementById('btn-legend');
     if (legendBtn) legendBtn.style.display = isShelfView ? 'inline-block' : 'none';
-    try { localStorage.setItem(LAST_VIEW_KEY, isShelfView ? 'shelf' : 'game'); if (!isShelfView) localStorage.setItem(ACTIVE_BOOK_KEY, activeBookId); } catch (e) {}
+    try { localStorage.setItem(LAST_VIEW_KEY, isShelfView ? 'shelf' : 'game'); } catch (e) {}
+    if (!isShelfView) saveActiveBookId();
     state.view = isShelfView ? 'shelf' : 'game';
 
     titleEl.textContent = scene.title || '';
@@ -2804,10 +2818,16 @@ C — ante auroram`,
     AudioEngine.initAssets();
     let remembered = 'anemas';
     let lastView = 'shelf';
+    let localActive = null;
     try {
-      remembered = localStorage.getItem(ACTIVE_BOOK_KEY) || 'anemas';
+      localActive = localStorage.getItem(ACTIVE_BOOK_KEY);
+      remembered = localActive || 'anemas';
       lastView = localStorage.getItem(LAST_VIEW_KEY) || 'shelf';
     } catch (e) {}
+    if (!localActive) {
+      const cloudActive = await loadActiveBookIdFromCloud();
+      if (cloudActive === 'pechat' || cloudActive === 'anemas') remembered = cloudActive;
+    }
     if (remembered !== 'pechat' && remembered !== 'anemas') remembered = 'anemas';
     activateBook(remembered, loadLocal(remembered));
     const validResume = state.resumeScene && scenes[state.resumeScene] && !scenes[state.resumeScene].shelf
