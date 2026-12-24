@@ -1470,7 +1470,7 @@
       resumeScene: state.resumeScene || state.scene,
       clues: state.clues,
       redHerrings: state.redHerrings || [],
-      branchesDone: { ...state.branchesDone, _deductionErrors: state.deductionErrors || 0, _redHerrings: state.redHerrings || [] },
+      branchesDone: { ...state.branchesDone, _deductionErrors: state.deductionErrors || 0, _redHerrings: state.redHerrings || [], _resumeScene: state.resumeScene || state.scene },
       history: state.history.slice(-24),
       deductionErrors: state.deductionErrors || 0,
       hasStarted: state.hasStarted,
@@ -1483,6 +1483,7 @@
     if (!data || typeof data !== 'object') return;
     if (typeof data.scene === 'string' && scenes[data.scene]) state.scene = data.scene;
     if (typeof data.resumeScene === 'string' && scenes[data.resumeScene]) state.resumeScene = data.resumeScene;
+    else if (typeof data.branchesDone?._resumeScene === 'string' && scenes[data.branchesDone._resumeScene]) state.resumeScene = data.branchesDone._resumeScene;
     else if (typeof data.scene === 'string' && scenes[data.scene] && !scenes[data.scene].shelf) state.resumeScene = data.scene;
     if (Array.isArray(data.clues)) state.clues = data.clues;
     if (Array.isArray(data.redHerrings)) state.redHerrings = data.redHerrings;
@@ -2716,6 +2717,7 @@ C — ante auroram`,
             ? 'ending_ashes_manuscripts'
             : 'ending_scribe_madness';
       if (scenes[target]) {
+        state.resumeScene = target;
         renderScene(target);
         await saveCloud();
       }
@@ -2724,7 +2726,7 @@ C — ante auroram`,
 
     if (choice.action === 'share') {
       const url = encodeURIComponent('https://t.me/scriptorium_chronicles_bot/scriptorium');
-      const shareText = encodeURIComponent('Раскрыл «Кодекс Анемас» в Скриптории — попробуй и ты.');
+      const shareText = encodeURIComponent(activeBookId === 'pechat' ? 'Раскрыл «Печать Палеолога» в Скриптории — попробуй и ты.' : 'Раскрыл «Кодекс Анемас» в Скриптории — попробуй и ты.');
       tg?.openTelegramLink?.(`https://t.me/share/url?url=${url}&text=${shareText}`);
       return;
     }
