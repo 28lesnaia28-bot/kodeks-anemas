@@ -2836,6 +2836,12 @@ C — ante auroram`,
         saveLocal();
         splashStatus.textContent = 'Прогресс загружен из архива';
       }
+      const otherBookId = remembered === 'anemas' ? 'pechat' : 'anemas';
+      const otherLocal = loadLocal(otherBookId);
+      const otherCloud = await loadCloud(otherBookId);
+      if (otherCloud && (otherCloud.updatedAt || 0) >= (otherLocal?.updatedAt || 0)) {
+        try { localStorage.setItem(storageKey(otherBookId), JSON.stringify({ ...otherCloud, bookId: otherBookId })); } catch (e) {}
+      }
     } catch (e) {}
   }
 
