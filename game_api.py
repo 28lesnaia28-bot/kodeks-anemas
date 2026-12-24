@@ -184,6 +184,10 @@ def put_progress():
         or any(not isinstance(item, str) or len(item) > 180 for item in branches["_redHerrings"])
     ):
         raise ApiError("Некорректный список ложных следов.")
+    if "_resumeScene" in branches and (
+        not isinstance(branches["_resumeScene"], str) or not branches["_resumeScene"] or len(branches["_resumeScene"]) > 80
+    ):
+        raise ApiError("Некорректная точка продолжения.")
     updated_at = datetime.now(timezone.utc).isoformat()
     _db("POST", "player_progress", payload={
         "user_id": user_id, "book_id": book_id, "scene": scene,
