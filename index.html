@@ -270,7 +270,17 @@
       transform: scale(1);
     }
     #portrait-stage[data-hero="kirill"] .portrait-layer[data-hero="metochites"] { display: none; }
-    #portrait-stage[data-hero="metochites"] .portrait-layer[data-hero="kirill"] { display: none; }
+    #portrait-stage[data-hero="metochites"] .portrait-layer[data-hero="kirill"],
+    #portrait-stage[data-hero="metochites"] #kirill-svg-fallback { display: none !important; }
+    #portrait-stage[data-hero="kirill"] .portrait-layer[data-hero="metochites"] { display: none !important; }
+    #kirill-svg-fallback {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; opacity: 1; transition: opacity .45s ease;
+      animation: breathe 5s infinite ease-in-out;
+    }
+    #kirill-svg-fallback.has-kirill-png { opacity: 0; pointer-events: none; }
+    .kirill-svg-state { opacity: 0; transition: opacity .45s ease; }
+    .kirill-svg-state.active { opacity: 1; }
     #kirill-placeholder {
       position: absolute;
       inset: 0;
@@ -415,24 +425,28 @@
       background: linear-gradient(180deg, #140e09 0%, #0d0905 100%);
     }
     #story-scroll {
-      flex: 1;
+      flex: 1 1 0;
       min-height: 0;
       overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      padding: 6px 14px 28px;
+      overscroll-behavior-y: contain;
+      padding: 6px 14px 36px;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      scroll-padding-bottom: 36px;
     }
     #choices-footer {
-      flex-shrink: 0;
+      flex: 0 0 auto;
       position: relative;
       z-index: 20;
       padding: 8px 14px max(16px, env(safe-area-inset-bottom));
       background: #0d0905;
       background-color: #0d0905;
-      border-top: 1px solid rgba(217, 173, 95, 0.18);
+      border-top: 1px solid rgba(217, 173, 95, 0.24);
+      box-shadow: 0 -5px 14px rgba(0,0,0,.24);
     }
 
     #nav-row {
@@ -646,17 +660,89 @@
       <img class="portrait-layer" data-hero="metochites" data-emotion="suspicious" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_suspicious.png.png" alt="">
       <img class="portrait-layer" data-hero="metochites" data-emotion="scared" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
       <img class="portrait-layer" data-hero="metochites" data-emotion="thinking" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_thinking.png.png" alt="">
+
       <img class="portrait-layer" data-hero="kirill" data-emotion="calm" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png.png" alt="">
       <img class="portrait-layer" data-hero="kirill" data-emotion="suspicious" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png.png" alt="">
       <img class="portrait-layer" data-hero="kirill" data-emotion="scared" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png.png" alt="">
-      <div id="kirill-placeholder">
-        <svg class="placeholder-arch" viewBox="0 0 400 500" aria-hidden="true">
-          <path d="M45 470V205C45 95 125 25 200 25s155 70 155 180v265M75 470V210C75 118 137 58 200 58s125 60 125 152v260M110 470V225C110 155 150 100 200 100s90 55 90 125v245" fill="none" stroke="#b48b50" stroke-width="2"/>
-          <path d="M35 380H365M35 405H365" stroke="#b48b50" stroke-width="1" opacity=".5"/>
-          <path d="M200 135l10 18 20 3-15 14 4 20-19-10-19 10 4-20-15-14 20-3z" fill="none" stroke="#b48b50" stroke-width="1.5"/>
-        </svg>
-        <div class="placeholder-title">ГЛАВА II · ПЕЧАТЬ ПАЛЕОЛОГА · 1261</div>
-      </div>
+      <img class="portrait-layer" data-hero="kirill" data-emotion="thinking" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_thinking.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_thinking.png.png" alt="">
+
+      <svg id="kirill-svg-fallback" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Кирилл Мелитениот, хартофилакс, Константинополь, 1261">
+        <defs>
+          <linearGradient id="k-wall" x2="0" y2="1"><stop stop-color="#392317"/><stop offset="1" stop-color="#100a08"/></linearGradient>
+          <linearGradient id="k-cloak" x2="1" y2="1"><stop stop-color="#54202d"/><stop offset=".55" stop-color="#351326"/><stop offset="1" stop-color="#190d1c"/></linearGradient>
+          <linearGradient id="k-gold" x2="1"><stop stop-color="#8d632d"/><stop offset=".5" stop-color="#e0bd72"/><stop offset="1" stop-color="#76502a"/></linearGradient>
+          <radialGradient id="k-light"><stop stop-color="#f8c56d" stop-opacity=".55"/><stop offset="1" stop-color="#f8c56d" stop-opacity="0"/></radialGradient>
+          <filter id="k-shadow"><feGaussianBlur stdDeviation="9"/></filter>
+        </defs>
+        <rect width="600" height="420" fill="url(#k-wall)"/>
+        <path d="M0 0H600V420H0Z" fill="#080605" opacity=".22"/>
+        <path d="M0 0H600V420H0Z" fill="none" stroke="#b48b50" stroke-opacity=".35" stroke-width="5"/>
+        <ellipse cx="92" cy="210" rx="125" ry="180" fill="url(#k-light)"/>
+        <!-- Свеча слева -->
+        <g transform="translate(68 205)">
+          <ellipse cx="0" cy="84" rx="37" ry="10" fill="#050302" opacity=".55" filter="url(#k-shadow)"/>
+          <path d="M-13 12Q-18 50-12 84H13Q18 50 13 12Z" fill="#d7c49b" stroke="#6e5536" stroke-width="2"/>
+          <path d="M0 13V-1" stroke="#21150d" stroke-width="3"/>
+          <path d="M0 0C-22-27-7-51 1-72 17-44 23-19 0 0Z" fill="#f28c2d"/>
+          <path d="M1-5C-8-22-3-37 2-48 10-28 10-14 1-5Z" fill="#fff0b0"/>
+          <ellipse cx="0" cy="-22" rx="54" ry="72" fill="url(#k-light)"/>
+        </g>
+        <!-- Свитки справа -->
+        <g transform="translate(474 155)" stroke="#4b301c" stroke-width="3">
+          <path d="M-45 75V-65Q-45-84-27-84H43V75Z" fill="#c6a878"/>
+          <path d="M-45-65Q-45-88-25-88H44Q60-88 60-68V-53H-25Q-45-53-45-65Z" fill="#e1c995"/>
+          <path d="M-45 75Q-45 93-25 93H44Q60 93 60 74V59H-25Q-45 59-45 75Z" fill="#e1c995"/>
+          <path d="M-22-35H35M-22-16H35M-22 3H28M-22 22H35M-22 41H26" fill="none" stroke="#85603c" stroke-width="2"/>
+          <path d="M-66 105V-25Q-66-43-48-43H-38V105Z" fill="#9c7549"/>
+          <path d="M-66-25Q-66-45-47-45H-35V-31H-47Q-54-31-54-23" fill="none"/>
+        </g>
+        <!-- Плечи и плащ -->
+        <path d="M146 420Q145 323 190 283Q226 252 300 252Q376 252 415 286Q458 325 465 420Z" fill="url(#k-cloak)" stroke="#130b10" stroke-width="7"/>
+        <path d="M175 420Q184 330 226 292L300 338 374 292Q422 331 435 420Z" fill="#49202d" stroke="url(#k-gold)" stroke-width="7"/>
+        <path d="M185 420Q194 345 228 310L300 352 372 310Q407 345 416 420" fill="none" stroke="#d4ad62" stroke-width="3"/>
+        <path d="M218 298L300 365 382 298" fill="none" stroke="#e1bd70" stroke-width="4"/>
+        <!-- Шея -->
+        <path d="M267 245H333L345 300Q300 329 255 300Z" fill="#b87955" stroke="#2b1712" stroke-width="5"/>
+        <!-- Лицо -->
+        <path d="M218 118Q222 52 300 48Q378 52 382 118L370 207Q357 263 300 276Q243 263 230 207Z" fill="#c58b68" stroke="#241511" stroke-width="7"/>
+        <path d="M230 126Q226 72 270 61Q326 34 367 79L381 135Q354 105 330 102Q283 88 245 126Z" fill="#77716a" stroke="#29201d" stroke-width="6"/>
+        <!-- Седые волосы и борода -->
+        <path d="M224 136Q204 83 246 49Q283 18 332 42Q376 57 381 112Q356 86 337 82Q287 65 246 108Z" fill="#8b8981" stroke="#29201d" stroke-width="6"/>
+        <path d="M237 200Q249 222 270 222Q300 239 330 222Q353 218 365 195L357 251Q337 294 300 299Q262 294 243 251Z" fill="#aaa69a" stroke="#30231e" stroke-width="5"/>
+        <path d="M250 226Q270 246 300 246Q330 246 350 226M267 258Q300 272 333 258" fill="none" stroke="#706b63" stroke-width="4"/>
+        <!-- Нос и рот -->
+        <path d="M300 139L288 187Q300 197 313 187" fill="none" stroke="#754a3b" stroke-width="5" stroke-linecap="round"/>
+        <path d="M279 211Q300 218 321 211" fill="none" stroke="#4d2924" stroke-width="4" stroke-linecap="round"/>
+        <!-- Глаза: базовая форма, выражение задаётся группами -->
+        <path d="M245 151Q265 135 284 151M316 151Q335 135 355 151" fill="none" stroke="#38231d" stroke-width="6" stroke-linecap="round"/>
+        <g class="kirill-svg-state active" data-emotion="calm">
+          <path d="M244 159Q265 145 285 159Q265 174 244 159ZM315 159Q335 145 356 159Q335 174 315 159Z" fill="#e6c6a0" stroke="#2a1914" stroke-width="4"/>
+          <ellipse cx="265" cy="159" rx="5" ry="7" fill="#35231c"/><ellipse cx="335" cy="159" rx="5" ry="7" fill="#35231c"/>
+          <path d="M246 142Q265 136 284 144M316 144Q336 136 354 142" fill="none" stroke="#4b3027" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <g class="kirill-svg-state" data-emotion="suspicious">
+          <path d="M244 160Q265 151 285 161Q265 171 244 160ZM315 161Q335 151 356 160Q335 171 315 161Z" fill="#e6c6a0" stroke="#2a1914" stroke-width="4"/>
+          <ellipse cx="269" cy="160" rx="4" ry="6" fill="#35231c"/><ellipse cx="331" cy="160" rx="4" ry="6" fill="#35231c"/>
+          <path d="M244 139L284 151M356 139L316 151" fill="none" stroke="#38231d" stroke-width="7" stroke-linecap="round"/>
+          <path d="M280 133L300 143 320 133" fill="none" stroke="#38231d" stroke-width="4"/>
+        </g>
+        <g class="kirill-svg-state" data-emotion="scared">
+          <path d="M242 158Q265 132 287 158Q265 185 242 158ZM313 158Q335 132 358 158Q335 185 313 158Z" fill="#f1d8b5" stroke="#2a1914" stroke-width="4"/>
+          <ellipse cx="265" cy="158" rx="7" ry="10" fill="#35231c"/><ellipse cx="335" cy="158" rx="7" ry="10" fill="#35231c"/>
+          <path d="M244 135Q264 123 286 139M314 139Q336 123 356 135" fill="none" stroke="#38231d" stroke-width="5" stroke-linecap="round"/>
+          <path d="M282 213Q300 204 318 213" fill="none" stroke="#4d2924" stroke-width="4"/>
+        </g>
+        <g class="kirill-svg-state" data-emotion="thinking">
+          <path d="M244 159Q265 146 285 159Q265 173 244 159ZM315 159Q335 146 356 159Q335 173 315 159Z" fill="#e6c6a0" stroke="#2a1914" stroke-width="4"/>
+          <ellipse cx="269" cy="159" rx="5" ry="7" fill="#35231c"/><ellipse cx="331" cy="159" rx="5" ry="7" fill="#35231c"/>
+          <path d="M244 142Q262 135 282 143M318 139Q338 132 356 140" fill="none" stroke="#38231d" stroke-width="5" stroke-linecap="round"/>
+          <path d="M287 201Q300 207 313 201" fill="none" stroke="#4d2924" stroke-width="3"/>
+        </g>
+        <!-- Одежда и золотая застёжка -->
+        <path d="M300 340L312 365 300 389 288 365Z" fill="url(#k-gold)" stroke="#5d3c20" stroke-width="3"/>
+        <circle cx="300" cy="365" r="7" fill="#6c3e24" stroke="#e6c47b" stroke-width="2"/>
+        <path d="M170 395H430" stroke="#d5ae66" stroke-width="2" opacity=".65"/>
+      </svg>
     </div>
 
     <!-- Главная полка хроник -->
@@ -2666,21 +2752,26 @@ C — ante auroram`,
   const portraitStage = document.getElementById('portrait-stage');
   const metochitesLayers = [...document.querySelectorAll('.portrait-layer[data-hero="metochites"]')];
   const kirillLayers = [...document.querySelectorAll('.portrait-layer[data-hero="kirill"]')];
-  const kirillPlaceholder = document.getElementById('kirill-placeholder');
+  const kirillSvg = document.getElementById('kirill-svg-fallback');
+  const kirillSvgStates = [...document.querySelectorAll('.kirill-svg-state')];
   function refreshPortrait() {
-    const hero = state.hero || BOOK_CONFIG[activeBookId]?.hero || 'metochites';
-    const emotion = state.emotion === 'thinking' ? 'calm' : (state.emotion || 'calm');
+    const hero = BOOK_CONFIG[activeBookId]?.hero || state.hero || 'metochites';
+    const requestedEmotion = ['calm','suspicious','scared','thinking'].includes(state.emotion) ? state.emotion : 'calm';
     portraitStage.dataset.hero = hero;
     if (hero === 'kirill') {
       metochitesLayers.forEach(img => img.classList.remove('active'));
-      const target = kirillLayers.find(img => img.dataset.emotion === emotion);
-      kirillLayers.forEach(img => img.classList.toggle('active', img === target && img.dataset.loaded === '1'));
-      kirillPlaceholder?.classList.toggle('show', !(target && target.dataset.loaded === '1'));
+      const pngTarget = kirillLayers.find(img => img.dataset.emotion === requestedEmotion && img.dataset.loaded === '1')
+        || (requestedEmotion === 'thinking' ? kirillLayers.find(img => img.dataset.emotion === 'calm' && img.dataset.loaded === '1') : null);
+      kirillLayers.forEach(img => img.classList.toggle('active', img === pngTarget));
+      const svgEmotion = requestedEmotion;
+      kirillSvgStates.forEach(group => group.classList.toggle('active', group.dataset.emotion === svgEmotion));
+      kirillSvg?.classList.toggle('has-kirill-png', Boolean(pngTarget));
       return;
     }
     kirillLayers.forEach(img => img.classList.remove('active'));
-    kirillPlaceholder?.classList.remove('show');
-    const target = metochitesLayers.find(img => img.dataset.emotion === emotion) || metochitesLayers.find(img => img.dataset.emotion === 'calm');
+    kirillSvg?.classList.remove('has-kirill-png');
+    const target = metochitesLayers.find(img => img.dataset.emotion === requestedEmotion)
+      || metochitesLayers.find(img => img.dataset.emotion === 'calm');
     metochitesLayers.forEach(img => img.classList.toggle('active', img === target));
   }
   kirillLayers.forEach(img => {
