@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Скрипторий · Хроники</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0d0905;
@@ -268,6 +269,37 @@
       opacity: 1 !important;
       transform: scale(1);
     }
+    #portrait-stage[data-hero="kirill"] .portrait-layer[data-hero="metochites"] { display: none; }
+    #portrait-stage[data-hero="metochites"] .portrait-layer[data-hero="kirill"] { display: none; }
+    #kirill-placeholder {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 18px 24px;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 34%, rgba(119,66,42,.35), transparent 48%), linear-gradient(180deg, rgba(20,12,9,.94), rgba(7,5,4,.98));
+      color: #d7bd8a;
+      text-align: center;
+      z-index: 2;
+    }
+    #kirill-placeholder.show { display: flex; }
+    #kirill-placeholder::before, #kirill-placeholder::after {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border: 1px solid rgba(202,160,91,.38);
+      pointer-events: none;
+    }
+    #kirill-placeholder::after { inset: 22px; border-color: rgba(202,160,91,.16); }
+    #kirill-placeholder .placeholder-arch { position: absolute; inset: 8% 12% 16%; opacity: .48; width: 76%; height: 76%; }
+    #kirill-placeholder .placeholder-title {
+      position: relative; z-index: 2; max-width: 290px;
+      font-size: clamp(13px, 3.2vw, 18px); line-height: 1.65; letter-spacing: .13em;
+      text-shadow: 0 2px 12px #000; padding: 12px 16px; background: rgba(8,5,4,.68);
+      border-top: 1px solid rgba(202,160,91,.42); border-bottom: 1px solid rgba(202,160,91,.42);
+    }
 
     @keyframes breathe {
       0%, 100% { transform: scale(1) translateY(0); }
@@ -387,15 +419,19 @@
       min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 6px 14px 12px;
+      padding: 6px 14px 28px;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     #choices-footer {
       flex-shrink: 0;
+      position: relative;
+      z-index: 20;
       padding: 8px 14px max(16px, env(safe-area-inset-bottom));
       background: #0d0905;
+      background-color: #0d0905;
       border-top: 1px solid rgba(217, 173, 95, 0.18);
     }
 
@@ -605,15 +641,22 @@
   <div id="scene-stage" class="shelf-mode">
 
     <!-- Портреты внутри книги -->
-    <div id="portrait-stage">
-      <img class="portrait-layer active" data-emotion="calm"
-           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_calm.png.png" alt="">
-      <img class="portrait-layer" data-emotion="suspicious"
-           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_suspicious.png.png" alt="">
-      <img class="portrait-layer" data-emotion="scared"
-           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
-      <img class="portrait-layer" data-emotion="thinking"
-           src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_thinking.png.png" alt="">
+    <div id="portrait-stage" data-hero="metochites">
+      <img class="portrait-layer active" data-hero="metochites" data-emotion="calm" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_calm.png.png" alt="">
+      <img class="portrait-layer" data-hero="metochites" data-emotion="suspicious" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_suspicious.png.png" alt="">
+      <img class="portrait-layer" data-hero="metochites" data-emotion="scared" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
+      <img class="portrait-layer" data-hero="metochites" data-emotion="thinking" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_thinking.png.png" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="calm" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png.png" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="suspicious" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png.png" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="scared" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png.png" alt="">
+      <div id="kirill-placeholder">
+        <svg class="placeholder-arch" viewBox="0 0 400 500" aria-hidden="true">
+          <path d="M45 470V205C45 95 125 25 200 25s155 70 155 180v265M75 470V210C75 118 137 58 200 58s125 60 125 152v260M110 470V225C110 155 150 100 200 100s90 55 90 125v245" fill="none" stroke="#b48b50" stroke-width="2"/>
+          <path d="M35 380H365M35 405H365" stroke="#b48b50" stroke-width="1" opacity=".5"/>
+          <path d="M200 135l10 18 20 3-15 14 4 20-19-10-19 10 4-20-15-14 20-3z" fill="none" stroke="#b48b50" stroke-width="1.5"/>
+        </svg>
+        <div class="placeholder-title">ГЛАВА II · ПЕЧАТЬ ПАЛЕОЛОГА · 1261</div>
+      </div>
     </div>
 
     <!-- Главная полка хроник -->
@@ -1036,9 +1079,16 @@
   }
 
   const LEGACY_STORAGE_KEY = 'anemas_progress_v9';
+  const BOOK_CONFIG = { anemas: { hero: 'metochites', title: 'Кодекс Анемас' }, pechat: { hero: 'kirill', title: 'Печать Палеолога' } };
+  const SUPABASE_URL = 'https://pohvdmrkyiqtbhqjipld.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_DD7gdet0ZXALH0a_NoaRhQ_vh8qrgUh';
+  const supabaseClient = window.supabase?.createClient
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+    : null;
+  const progressUserId = Number(tg?.initDataUnsafe?.user?.id) || 999999999;
   let activeBookId = 'anemas';
-  const storageKey = (bookId = activeBookId) => bookId === 'anemas' ? LEGACY_STORAGE_KEY : `scriptorium_${bookId}_progress_v1`;
-  const cloudKey = (bookId = activeBookId) => bookId === 'anemas' ? LEGACY_STORAGE_KEY : `scriptorium_${bookId}_progress_v1`;
+  const storageKey = (bookId = activeBookId) => `scriptorium_${bookId}_progress_v1`;
+  const cloudKey = (bookId = activeBookId) => `scriptorium_${bookId}_progress_v1`;
   const ACTIVE_BOOK_KEY = 'scriptorium_active_book_id_v1';
   const LAST_VIEW_KEY = 'scriptorium_last_view_v1';
   const AudioEngine = (() => {
@@ -1446,6 +1496,7 @@
   function createBookState(bookId) {
     return {
       bookId,
+      hero: BOOK_CONFIG[bookId]?.hero || 'metochites',
       view: 'shelf',
       scene: bookId === 'pechat' ? 'p2_prologue' : 's0_prologue',
       resumeScene: null,
@@ -1466,11 +1517,13 @@
   function serialize() {
     return {
       bookId: activeBookId,
-      scene: state.scene,
-      resumeScene: state.resumeScene || state.scene,
+      hero: state.hero || BOOK_CONFIG[activeBookId]?.hero || 'metochites',
+      view: state.view || 'game',
+      scene: state.view === 'shelf' ? 'shelf' : state.scene,
+      resumeScene: state.resumeScene || (state.scene !== 'shelf' ? state.scene : ''),
       clues: state.clues,
       redHerrings: state.redHerrings || [],
-      branchesDone: { ...state.branchesDone, _deductionErrors: state.deductionErrors || 0, _redHerrings: state.redHerrings || [], _resumeScene: state.resumeScene || state.scene },
+      branchesDone: { ...state.branchesDone, _deductionErrors: state.deductionErrors || 0, _redHerrings: state.redHerrings || [], _resumeScene: state.resumeScene || (state.scene !== 'shelf' ? state.scene : ''), _history: state.history.slice(-24), _hasStarted: Boolean(state.hasStarted), _epilogueChoice: state.epilogueChoice || '', _lastView: state.view || 'game' },
       history: state.history.slice(-24),
       deductionErrors: state.deductionErrors || 0,
       hasStarted: state.hasStarted,
@@ -1482,6 +1535,7 @@
   function applyData(data) {
     if (!data || typeof data !== 'object') return;
     if (typeof data.scene === 'string' && scenes[data.scene]) state.scene = data.scene;
+    if (data.view === 'shelf' || data.view === 'game') state.view = data.view;
     if (typeof data.resumeScene === 'string' && scenes[data.resumeScene]) state.resumeScene = data.resumeScene;
     else if (typeof data.branchesDone?._resumeScene === 'string' && scenes[data.branchesDone._resumeScene]) state.resumeScene = data.branchesDone._resumeScene;
     else if (typeof data.scene === 'string' && scenes[data.scene] && !scenes[data.scene].shelf) state.resumeScene = data.scene;
@@ -1492,9 +1546,10 @@
       state.branchesDone = { ...DEFAULT_BRANCHES, ...data.branchesDone };
     }
     if (Array.isArray(data.history)) state.history = data.history.slice(-24);
+    else if (Array.isArray(data.branchesDone?._history)) state.history = data.branchesDone._history.slice(-24);
     state.deductionErrors = Math.max(0, Number(data.deductionErrors ?? data.branchesDone?._deductionErrors) || 0);
-    state.hasStarted = Boolean(data.hasStarted || (data.scene && data.scene !== 's0_prologue' && data.scene !== 'p2_prologue' && data.scene !== 'shelf'));
-    state.epilogueChoice = data.epilogueChoice || '';
+    state.hasStarted = Boolean(data.hasStarted ?? data.branchesDone?._hasStarted ?? (data.scene && data.scene !== 's0_prologue' && data.scene !== 'p2_prologue' && data.scene !== 'shelf'));
+    state.epilogueChoice = data.epilogueChoice || data.branchesDone?._epilogueChoice || '';
     state.updatedAt = Number(data.updatedAt) || Date.now();
   }
 
@@ -1548,7 +1603,9 @@
     activeBookId = bookId;
     state = bookStates[bookId] || createBookState(bookId);
     state.bookId = bookId;
+    state.hero = BOOK_CONFIG[bookId]?.hero || 'metochites';
     if (data) applyData(data);
+    refreshPortrait();
     saveActiveBookId();
     saveLastView('game');
   }
@@ -1573,11 +1630,50 @@
       try {
         if (!tg?.CloudStorage?.getItem) return resolve(null);
         tg.CloudStorage.getItem(cloudKey(bookId), (err, val) => {
-          if (err || !val) return resolve(null);
-          try { resolve(JSON.parse(val)); } catch (e) { resolve(null); }
+          if (!err && val) { try { return resolve(JSON.parse(val)); } catch (e) {} }
+          if (bookId === 'anemas') {
+            tg.CloudStorage.getItem(LEGACY_STORAGE_KEY, (legacyErr, legacyVal) => {
+              if (legacyErr || !legacyVal) return resolve(null);
+              try { resolve(JSON.parse(legacyVal)); } catch (e) { resolve(null); }
+            });
+            return;
+          }
+          resolve(null);
         });
       } catch (e) { resolve(null); }
     });
+  }
+
+  async function loadSupabaseForBook(bookId) {
+    if (!supabaseClient) return null;
+    try {
+      const { data, error } = await supabaseClient.from('player_progress')
+        .select('user_id,book_id,scene,clues,branches_done,updated_at')
+        .eq('user_id', progressUserId).eq('book_id', bookId).maybeSingle();
+      if (error || !data) return null;
+      const branchesDone = data.branches_done && typeof data.branches_done === 'object' ? data.branches_done : {};
+      return {
+        bookId: data.book_id,
+        scene: data.scene || (bookId === 'pechat' ? 'p2_prologue' : 's0_prologue'),
+        view: branchesDone._lastView || (data.scene === 'shelf' ? 'shelf' : 'game'),
+        resumeScene: branchesDone._resumeScene || (data.scene !== 'shelf' ? data.scene : ''),
+        clues: Array.isArray(data.clues) ? data.clues : [], branchesDone,
+        redHerrings: Array.isArray(branchesDone._redHerrings) ? branchesDone._redHerrings : [],
+        history: Array.isArray(branchesDone._history) ? branchesDone._history : [],
+        deductionErrors: Number(branchesDone._deductionErrors || 0),
+        hasStarted: Boolean(branchesDone._hasStarted), epilogueChoice: branchesDone._epilogueChoice || '',
+        updatedAt: Date.parse(data.updated_at || '') || Number(branchesDone._updatedAt || 0)
+      };
+    } catch (e) { return null; }
+  }
+
+  async function saveSupabaseProgress(payload) {
+    if (!supabaseClient) return;
+    try {
+      const branchesDone = { ...(payload.branchesDone || {}), _resumeScene: payload.resumeScene || '', _history: payload.history || [], _deductionErrors: payload.deductionErrors || 0, _redHerrings: payload.redHerrings || [], _hasStarted: Boolean(payload.hasStarted), _epilogueChoice: payload.epilogueChoice || '', _lastView: payload.view || 'game', _updatedAt: payload.updatedAt };
+      const row = { user_id: progressUserId, book_id: activeBookId, scene: payload.view === 'shelf' ? 'shelf' : payload.scene, clues: payload.clues || [], branches_done: branchesDone, updated_at: new Date(payload.updatedAt).toISOString() };
+      await supabaseClient.from('player_progress').upsert(row, { onConflict: 'user_id,book_id' });
+    } catch (e) {}
   }
 
   function withTimeout(promise, ms = 2400) {
@@ -1585,36 +1681,23 @@
   }
 
   async function saveCloud() {
+    state.updatedAt = Date.now();
     const payload = serialize();
     saveLocal();
     saveTgCloud();
-    if (!tg?.initData) return;
-    try {
-      await gameApi('/progress', 'PUT', {
-        book_id: activeBookId,
-        scene: payload.scene,
-        clues: payload.clues,
-        branchesDone: payload.branchesDone
-      });
-    } catch (error) {
-      // Ошибка облачной синхронизации не должна прерывать игру или показывать плашки.
-    }
+    await saveSupabaseProgress(payload);
   }
 
   async function loadCloud(bookId = activeBookId) {
     const candidates = [];
+    const localData = loadLocal(bookId);
     const tgData = await loadTgCloudForBook(bookId);
+    const supabaseData = await loadSupabaseForBook(bookId);
+    if (localData) candidates.push(localData);
     if (tgData) candidates.push(tgData);
-    if (tg?.initData) {
-      try {
-        const response = await gameApi('/progress?book_id=' + encodeURIComponent(bookId));
-        if (response.progress) candidates.push(response.progress);
-      } catch (error) {
-        // При недоступности архива используем локальную копию и Telegram CloudStorage.
-      }
-    }
+    if (supabaseData) candidates.push(supabaseData);
     if (!candidates.length) return null;
-    candidates.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    candidates.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
     return candidates[0];
   }
 
@@ -2580,46 +2663,47 @@ C — ante auroram`,
   const textEl = document.getElementById('scene-text');
   const clueBarEl = document.getElementById('clue-bar');
   const choicesEl = document.getElementById('choices-container');
-  const layers = document.querySelectorAll('.portrait-layer');
-  // Новые портреты подхватываются автоматически; до их публикации используется
-  // ближайший из уже имеющихся образов, чтобы сцена не оставалась пустой.
-  const emotionFallback = { thinking: 'calm' };
-  layers.forEach(img => {
-    const useFallback = () => {
-      if (img.dataset.fallbackApplied === '1') return;
-      const fallbackEmotion = emotionFallback[img.dataset.emotion];
-      if (!fallbackEmotion) return;
-      const fallback = document.querySelector(`.portrait-layer[data-emotion="${fallbackEmotion}"]`);
-      if (!fallback) return;
-      img.dataset.fallbackApplied = '1';
-      img.src = fallback.currentSrc || fallback.src;
-    };
-    img.addEventListener('error', useFallback);
-    if (img.complete && img.naturalWidth === 0) useFallback();
+  const portraitStage = document.getElementById('portrait-stage');
+  const metochitesLayers = [...document.querySelectorAll('.portrait-layer[data-hero="metochites"]')];
+  const kirillLayers = [...document.querySelectorAll('.portrait-layer[data-hero="kirill"]')];
+  const kirillPlaceholder = document.getElementById('kirill-placeholder');
+  function refreshPortrait() {
+    const hero = state.hero || BOOK_CONFIG[activeBookId]?.hero || 'metochites';
+    const emotion = state.emotion === 'thinking' ? 'calm' : (state.emotion || 'calm');
+    portraitStage.dataset.hero = hero;
+    if (hero === 'kirill') {
+      metochitesLayers.forEach(img => img.classList.remove('active'));
+      const target = kirillLayers.find(img => img.dataset.emotion === emotion);
+      kirillLayers.forEach(img => img.classList.toggle('active', img === target && img.dataset.loaded === '1'));
+      kirillPlaceholder?.classList.toggle('show', !(target && target.dataset.loaded === '1'));
+      return;
+    }
+    kirillLayers.forEach(img => img.classList.remove('active'));
+    kirillPlaceholder?.classList.remove('show');
+    const target = metochitesLayers.find(img => img.dataset.emotion === emotion) || metochitesLayers.find(img => img.dataset.emotion === 'calm');
+    metochitesLayers.forEach(img => img.classList.toggle('active', img === target));
+  }
+  kirillLayers.forEach(img => {
+    img.addEventListener('load', () => { img.dataset.loaded = '1'; refreshPortrait(); });
+    img.addEventListener('error', () => {
+      if (img.dataset.fallbackAttempted !== '1') {
+        img.dataset.fallbackAttempted = '1';
+        img.src = img.dataset.fallbackSrc;
+        return;
+      }
+      img.dataset.loaded = '0';
+      refreshPortrait();
+    });
+    if (img.complete && img.naturalWidth > 0) img.dataset.loaded = '1';
   });
   const btnShelf = document.getElementById('btn-shelf');
   const btnBack = document.getElementById('btn-back');
   const legendBtn = document.getElementById('btn-legend');
   if (legendBtn) legendBtn.onclick = () => { haptic(); AudioEngine.playSfx('page'); openLegendArchive(); };
-  async function gameApi(path, method = 'GET', body = null) {
-    if (!tg?.initData) throw new Error('Telegram context unavailable');
-    const headers = { 'X-Telegram-Init-Data': tg.initData };
-    const options = { method, headers };
-    if (body !== null) {
-      headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify(body);
-    }
-    const response = await fetch('https://kodeks-anemas.onrender.com/api' + path, options);
-    if (!response.ok) throw new Error('Archive request failed');
-    return response.json();
-  }
-
-
   function setEmotion(emotion) {
     const supported = ['calm', 'suspicious', 'scared', 'thinking'];
-    const nextEmotion = supported.includes(emotion) ? emotion : 'calm';
-    state.emotion = nextEmotion;
-    layers.forEach(img => img.classList.toggle('active', img.dataset.emotion === nextEmotion));
+    state.emotion = supported.includes(emotion) ? emotion : 'calm';
+    refreshPortrait();
   }
 
   function renderScene(sceneId, opts = {}) {
@@ -2635,6 +2719,7 @@ C — ante auroram`,
     } else {
       sceneStage.classList.remove('shelf-mode');
       sceneStage.classList.add('game-mode');
+      state.hero = BOOK_CONFIG[activeBookId]?.hero || 'metochites';
       setEmotion(scene.emotion || 'calm');
       AudioEngine.setMode('story');
     }
@@ -2672,7 +2757,8 @@ C — ante auroram`,
     choicesEl.innerHTML = '';
     choices.forEach(choice => {
       const btn = document.createElement('button');
-      btn.className = 'choice-btn' + (choice.gold ? ' gold' : '') + (choice.subtle ? ' subtle' : '');
+      const singlePrimary = choices.length === 1 && choice.gold;
+      btn.className = 'choice-btn' + (singlePrimary ? ' gold' : '') + (choice.subtle ? ' subtle' : '');
       btn.textContent = choice.text;
       btn.onclick = () => handleChoice(choice);
       choicesEl.appendChild(btn);
@@ -2781,28 +2867,18 @@ C — ante auroram`,
     }
   }
 
-  btnShelf.onclick = () => {
-    AudioEngine.unlock();
-    AudioEngine.playSfx('click');
-    haptic();
-    try { localStorage.setItem(LAST_VIEW_KEY, 'shelf'); } catch (e) {}
+  btnShelf.onclick = async () => {
+    AudioEngine.unlock(); AudioEngine.playSfx('click'); haptic();
     renderScene('shelf');
-    saveLocal();
+    await saveCloud();
   };
 
-  btnBack.onclick = () => {
-    AudioEngine.unlock();
-    AudioEngine.playSfx('click');
-    haptic();
+  btnBack.onclick = async () => {
+    AudioEngine.unlock(); AudioEngine.playSfx('click'); haptic();
     if (state.history.length > 0) {
-      const prev = state.history.pop();
-      state.updatedAt = Date.now();
-      renderScene(prev, { silent: true });
-      saveLocal();
-      saveCloud();
-    } else {
-      renderScene('shelf');
-    }
+      const prev = state.history.pop(); state.updatedAt = Date.now();
+      renderScene(prev, { silent: true }); saveLocal(); await saveCloud();
+    } else { renderScene('shelf'); await saveCloud(); }
   };
 
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -2827,58 +2903,45 @@ C — ante auroram`,
   async function boot() {
     AudioEngine.initAssets();
     let remembered = 'anemas';
-    let lastView = 'shelf';
+    let lastView = null;
     let localActive = null;
     let localView = null;
     try {
       localActive = localStorage.getItem(ACTIVE_BOOK_KEY);
       localView = localStorage.getItem(LAST_VIEW_KEY);
-      remembered = localActive || 'anemas';
-      lastView = localView || 'shelf';
+      if (localActive) remembered = localActive;
+      if (localView === 'game' || localView === 'shelf') lastView = localView;
     } catch (e) {}
     if (!localActive) {
       const cloudActive = await loadActiveBookIdFromCloud();
       if (cloudActive === 'pechat' || cloudActive === 'anemas') remembered = cloudActive;
     }
-    if (!localView) {
+    if (!lastView) {
       const cloudView = await loadLastViewFromCloud();
       if (cloudView === 'game' || cloudView === 'shelf') lastView = cloudView;
     }
     if (remembered !== 'pechat' && remembered !== 'anemas') remembered = 'anemas';
     activateBook(remembered, loadLocal(remembered));
+    const cloud = await loadCloud(remembered);
+    if (cloud && (Number(cloud.updatedAt) || 0) >= (Number(state.updatedAt) || 0)) applyData(cloud);
+    if (!lastView) lastView = cloud?.view || (cloud?.scene === 'shelf' ? 'shelf' : 'game');
     const validResume = state.resumeScene && scenes[state.resumeScene] && !scenes[state.resumeScene].shelf
       && state.resumeScene !== 's0_prologue' && state.resumeScene !== 'p2_prologue';
     if (lastView === 'game' && validResume) {
-      state.scene = state.resumeScene;
+      state.scene = state.resumeScene; state.view = 'game';
       renderScene(state.resumeScene, { silent: true });
       splashStatus.textContent = 'Найдено сохранённое расследование';
     } else {
-      renderScene('shelf');
+      state.view = 'shelf'; renderScene('shelf');
       splashStatus.textContent = 'Архив готов. Нажми, чтобы зажечь свечу';
     }
-
-    try {
-      const cloud = await loadCloud(remembered);
-      if (cloud && (cloud.updatedAt || 0) >= (state.updatedAt || 0)) {
-        applyData(cloud);
-        const resume = state.resumeScene && scenes[state.resumeScene] && !scenes[state.resumeScene].shelf
-          && state.resumeScene !== 's0_prologue' && state.resumeScene !== 'p2_prologue';
-        if (lastView === 'game' && resume) {
-          state.scene = state.resumeScene;
-          renderScene(state.resumeScene, { silent: true });
-        } else {
-          renderScene('shelf');
-        }
-        saveLocal();
-        splashStatus.textContent = 'Прогресс загружен из архива';
-      }
-      const otherBookId = remembered === 'anemas' ? 'pechat' : 'anemas';
-      const otherLocal = loadLocal(otherBookId);
-      const otherCloud = await loadCloud(otherBookId);
-      if (otherCloud && (otherCloud.updatedAt || 0) >= (otherLocal?.updatedAt || 0)) {
-        try { localStorage.setItem(storageKey(otherBookId), JSON.stringify({ ...otherCloud, bookId: otherBookId })); } catch (e) {}
-      }
-    } catch (e) {}
+    saveLocal();
+    const otherBookId = remembered === 'anemas' ? 'pechat' : 'anemas';
+    const otherCloud = await loadCloud(otherBookId);
+    const otherLocal = loadLocal(otherBookId);
+    if (otherCloud && (Number(otherCloud.updatedAt) || 0) >= (Number(otherLocal?.updatedAt) || 0)) {
+      try { localStorage.setItem(storageKey(otherBookId), JSON.stringify({ ...otherCloud, bookId: otherBookId })); } catch (e) {}
+    }
   }
 
   boot();
