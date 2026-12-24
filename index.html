@@ -1510,6 +1510,18 @@
       } catch (e) { resolve(null); }
     });
   }
+  function saveLastView(value) {
+    try { localStorage.setItem(LAST_VIEW_KEY, value); } catch (e) {}
+    try { if (tg?.CloudStorage?.setItem) tg.CloudStorage.setItem(LAST_VIEW_KEY, value, () => {}); } catch (e) {}
+  }
+  function loadLastViewFromCloud() {
+    return new Promise(resolve => {
+      try {
+        if (!tg?.CloudStorage?.getItem) return resolve(null);
+        tg.CloudStorage.getItem(LAST_VIEW_KEY, (err, value) => resolve(err ? null : value || null));
+      } catch (e) { resolve(null); }
+    });
+  }
 
   function saveLocal() {
     try {
@@ -1538,9 +1550,7 @@
     state.bookId = bookId;
     if (data) applyData(data);
     saveActiveBookId();
-    try {
-      localStorage.setItem(LAST_VIEW_KEY, 'game');
-    } catch (e) {}
+    saveLastView('game');
   }
   function saveTgCloud() {
     try {
@@ -2633,7 +2643,7 @@ C — ante auroram`,
     btnBack.style.display = (!isShelfView && state.history.length > 0) ? 'inline-block' : 'none';
     const legendBtn = document.getElementById('btn-legend');
     if (legendBtn) legendBtn.style.display = isShelfView ? 'inline-block' : 'none';
-    try { localStorage.setItem(LAST_VIEW_KEY, isShelfView ? 'shelf' : 'game'); } catch (e) {}
+    saveLastView(isShelfView ? 'shelf' : 'game');
     if (!isShelfView) saveActiveBookId();
     state.view = isShelfView ? 'shelf' : 'game';
 
@@ -2819,14 +2829,20 @@ C — ante auroram`,
     let remembered = 'anemas';
     let lastView = 'shelf';
     let localActive = null;
+    let localView = null;
     try {
       localActive = localStorage.getItem(ACTIVE_BOOK_KEY);
+      localView = localStorage.getItem(LAST_VIEW_KEY);
       remembered = localActive || 'anemas';
-      lastView = localStorage.getItem(LAST_VIEW_KEY) || 'shelf';
+      lastView = localView || 'shelf';
     } catch (e) {}
     if (!localActive) {
       const cloudActive = await loadActiveBookIdFromCloud();
       if (cloudActive === 'pechat' || cloudActive === 'anemas') remembered = cloudActive;
+    }
+    if (!localView) {
+      const cloudView = await loadLastViewFromCloud();
+      if (cloudView === 'game' || cloudView === 'shelf') lastView = cloudView;
     }
     if (remembered !== 'pechat' && remembered !== 'anemas') remembered = 'anemas';
     activateBook(remembered, loadLocal(remembered));
