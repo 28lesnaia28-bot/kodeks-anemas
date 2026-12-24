@@ -3017,11 +3017,13 @@ C — ante auroram`,
     const cloud = await loadCloud(remembered);
     if (cloud && (Number(cloud.updatedAt) || 0) >= (Number(state.updatedAt) || 0)) applyData(cloud);
     if (!lastView) lastView = cloud?.view || (cloud?.scene === 'shelf' ? 'shelf' : 'game');
-    const validResume = state.resumeScene && scenes[state.resumeScene] && !scenes[state.resumeScene].shelf
-      && state.resumeScene !== 's0_prologue' && state.resumeScene !== 'p2_prologue';
+    const savedScene = [state.resumeScene, state.scene].find(id => id && scenes[id] && !scenes[id].shelf);
+    const validResume = Boolean(savedScene);
     if (lastView === 'game' && validResume) {
-      state.scene = state.resumeScene; state.view = 'game';
-      renderScene(state.resumeScene, { silent: true });
+      state.scene = savedScene;
+      state.resumeScene = savedScene;
+      state.view = 'game';
+      renderScene(savedScene, { silent: true });
       splashStatus.textContent = 'Найдено сохранённое расследование';
     } else {
       state.view = 'shelf'; renderScene('shelf');
