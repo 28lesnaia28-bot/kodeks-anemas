@@ -2242,11 +2242,11 @@ C — ante auroram`,
       textDynamic: () => 'На столе лежит опись сокровищницы, рядом — чистый лист для заметок. Перед тобой четыре направления. Патриарх Арсений защищает Ласкаридов; генуэзцы торгуются за привилегии; хранитель ларца отвечает за замки; канцелярия готовит документы к коронации.\n\nКаждая беседа открывает не только сведения, но и чью-то заинтересованность в том, чтобы ты увидел именно её.',
       dynamicChoices: () => {
         const c = [];
-        if (!state.branchesDone.arseniy) c.push({ text: 'I. Патриарх Арсений — покои у Святой Софии', next: 'p2_a1_arseniy', gold: true });
-        if (!state.branchesDone.genoa) c.push({ text: 'II. Генуэзский посол — тайная встреча у Золотого Рога', next: 'p2_b1_genoa' });
-        if (!state.branchesDone.keeper) c.push({ text: 'III. Алексей Филантропен — хранитель ларца', next: 'p2_c1_keeper' });
+        if (!state.branchesDone.arseniy) c.push({ text: 'I. Патриарх Арсений — покои у Святой Софии', next: 'p2_a1_arseniy', markBranch: 'arseniy', gold: true });
+        if (!state.branchesDone.genoa) c.push({ text: 'II. Генуэзский посол — тайная встреча у Золотого Рога', next: 'p2_b1_genoa', markBranch: 'genoa' });
+        if (!state.branchesDone.keeper) c.push({ text: 'III. Алексей Филантропен — хранитель ларца', next: 'p2_c1_keeper', markBranch: 'keeper' });
         const count = ['arseniy','genoa','keeper'].filter(k => state.branchesDone[k]).length;
-        if (!state.branchesDone.chancery && count >= 2) c.push({ text: 'IV. Скрипторий и канцелярия — доступ открыт', next: 'p2_d1_chancery', gold: true });
+        if (!state.branchesDone.chancery && count >= 2) c.push({ text: 'IV. Скрипторий и канцелярия — доступ открыт', next: 'p2_d1_chancery', markBranch: 'chancery', gold: true });
         if (state.clues.length >= 3 || state.branchesDone.chancery) c.push({ text: 'Сопоставить найденное и перейти к дедукции', next: 'p2_review', subtle: true });
         c.push({ text: 'Вернуться на полку хроник', next: 'shelf', subtle: true });
         return c;
