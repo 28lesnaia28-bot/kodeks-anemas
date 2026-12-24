@@ -2757,7 +2757,8 @@ C — ante auroram`,
     choicesEl.innerHTML = '';
     choices.forEach(choice => {
       const btn = document.createElement('button');
-      const singlePrimary = choices.length === 1 && choice.gold;
+      const primaryAction = /^(?:Начать расследование|Осмотреть\b|Сопоставить всё|Начать дедукцию|Продолжить расследование|Истинный финал)/i.test(choice.text || '');
+      const singlePrimary = choices.length === 1 && choice.gold && primaryAction;
       btn.className = 'choice-btn' + (singlePrimary ? ' gold' : '') + (choice.subtle ? ' subtle' : '');
       btn.textContent = choice.text;
       btn.onclick = () => handleChoice(choice);
