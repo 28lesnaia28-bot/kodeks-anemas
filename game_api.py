@@ -122,7 +122,7 @@ def health():
 def get_progress():
     user_id = _user_id()
     book_id = request.args.get("book_id", "anemas")
-    if book_id != "anemas":
+    if book_id not in {"anemas", "pechat"}:
         raise ApiError("Неизвестная книга.")
     rows = _db("GET", "player_progress", {
         "user_id": f"eq.{user_id}", "book_id": "eq.{book_id}",
@@ -145,26 +145,45 @@ def put_progress():
     user_id = _user_id()
     body = request.get_json(silent=True) or {}
     book_id = str(body.get("book_id", "anemas"))
-    if book_id != "anemas":
+    if book_id not in {"anemas", "pechat"}:
         raise ApiError("Неизвестная книга.")
-    scene = body.get("scene", "s0_prologue")
+    default_scene = "p2_prologue" if book_id == "pechat" else "s0_prologue"
+    scene = body.get("scene", default_scene)
     if not isinstance(scene, str) or not scene or len(scene) > 80:
         raise ApiError("Некорректная сцена.")
     clues = body.get("clues", [])
     allowed_clues = {
+        # Глава I · Кодекс Анемас
         "Воск на изломе и надрезанное звено цепи",
         "Печать с императорским вензелем",
         "Подделка: слишком свежий пергамент",
         "След тяжёлой перчатки",
         "Записка с шифром на латыни и греческом",
         "Слова сторожа у Золотых ворот",
+        # Глава II · Печать Палеолога
+        "Фрагмент воска с двойным оттиском",
+        "Обрывок латинского счёта с восковой крошкой",
+        "След массивного перстня с геммой",
+        "Черновик хрисовула с подчищенной датой",
+        "Царапины на внутреннем запоре ларца",
+        "Запись о выдаче казённого воска",
     }
     if not isinstance(clues, list) or len(clues) > 6 or any(c not in allowed_clues for c in clues):
         raise ApiError("Некорректный архив улик.")
     branches = body.get("branchesDone", {})
-    allowed_branches = {"khartsmen", "grigory", "soranzo", "gate"}
-    if not isinstance(branches, dict) or set(branches) - allowed_branches or any(type(v) is not bool for v in branches.values()):
+    allowed_branches = {"khartsmen", "grigory", "soranzo", "gate", "arseniy", "genoa", "keeper", "chancery"}
+    if not isinstance(branches, dict) or set(branches) - (allowed_branches | {"_deductionErrors", "_redHerrings"}):
         raise ApiError("Некорректные отметки расследования.")
+    if any(type(branches.get(k, False)) is not bool for k in allowed_branches):
+        raise ApiError("Некорректные отметки расследования.")
+    if "_deductionErrors" in branches and (type(branches["_deductionErrors"]) is not int or branches["_deductionErrors"] < 0):
+        raise ApiError("Некорректный счётчик дедукции.")
+    if "_redHerrings" in branches and (
+        not isinstance(branches["_redHerrings"], list)
+        or len(branches["_redHerrings"]) > 8
+        or any(not isinstance(item, str) or len(item) > 180 for item in branches["_redHerrings"])
+    ):
+        raise ApiError("Некорректный список ложных следов.")
     updated_at = datetime.now(timezone.utc).isoformat()
     _db("POST", "player_progress", payload={
         "user_id": user_id, "book_id": book_id, "scene": scene,
