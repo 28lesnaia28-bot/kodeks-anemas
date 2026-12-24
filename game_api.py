@@ -132,7 +132,7 @@ def get_progress():
         return jsonify({"ok": True, "progress": None})
     row = rows[0]
     return jsonify({"ok": True, "progress": {
-        "scene": row.get("scene") or "s0_prologue",
+        "scene": row.get("scene") or ("p2_prologue" if book_id == "pechat" else "s0_prologue"),
         "clues": row.get("clues") or [],
         "branchesDone": row.get("branches_done") or {},
         "updatedAt": int(datetime.fromisoformat(row["updated_at"].replace("Z","+00:00")).timestamp()*1000)
