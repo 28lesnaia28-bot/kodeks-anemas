@@ -656,15 +656,15 @@
 
     <!-- Портреты внутри книги -->
     <div id="portrait-stage" data-hero="metochites">
-      <img class="portrait-layer active" data-hero="metochites" data-emotion="calm" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_calm.png.png" alt="">
-      <img class="portrait-layer" data-hero="metochites" data-emotion="suspicious" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_suspicious.png.png" alt="">
-      <img class="portrait-layer" data-hero="metochites" data-emotion="scared" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
-      <img class="portrait-layer" data-hero="metochites" data-emotion="thinking" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_thinking.png.png" alt="">
+      <img class="portrait-layer active" data-hero="metochites" data-emotion="calm" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_calm.png.png" alt="">
+      <img class="portrait-layer" data-hero="metochites" data-emotion="suspicious" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_suspicious.png.png" alt="">
+      <img class="portrait-layer" data-hero="metochites" data-emotion="scared" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_scared.png.png" alt="">
+      <img class="portrait-layer" data-hero="metochites" data-emotion="thinking" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/metochites_thinking.png.png" alt="">
 
-      <img class="portrait-layer" data-hero="kirill" data-emotion="calm" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png.png" alt="">
-      <img class="portrait-layer" data-hero="kirill" data-emotion="suspicious" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png.png" alt="">
-      <img class="portrait-layer" data-hero="kirill" data-emotion="scared" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png.png" alt="">
-      <img class="portrait-layer" data-hero="kirill" data-emotion="thinking" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_thinking.png" src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_thinking.png.png" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="calm" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_calm.png.png" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="suspicious" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_suspicious.png.png" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="scared" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_scared.png.png" alt="">
+      <img class="portrait-layer" data-hero="kirill" data-emotion="thinking" data-fallback-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_thinking.png" data-src="https://raw.githubusercontent.com/28lesnaia28-bot/kodeks-anemas/main/kirill_thinking.png.png" alt="">
 
       <svg id="kirill-svg-fallback" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Кирилл Мелитениот, хартофилакс, Константинополь, 1261">
         <defs>
@@ -2760,6 +2760,12 @@ C — ante auroram`,
     portraitStage.dataset.hero = hero;
     if (hero === 'kirill') {
       metochitesLayers.forEach(img => img.classList.remove('active'));
+      kirillLayers.forEach(img => {
+        if (!img.dataset.requested) {
+          img.dataset.requested = '1';
+          img.src = img.dataset.src;
+        }
+      });
       const pngTarget = kirillLayers.find(img => img.dataset.emotion === requestedEmotion && img.dataset.loaded === '1')
         || (requestedEmotion === 'thinking' ? kirillLayers.find(img => img.dataset.emotion === 'calm' && img.dataset.loaded === '1') : null);
       kirillLayers.forEach(img => img.classList.toggle('active', img === pngTarget));
@@ -2770,6 +2776,12 @@ C — ante auroram`,
     }
     kirillLayers.forEach(img => img.classList.remove('active'));
     kirillSvg?.classList.remove('has-kirill-png');
+    metochitesLayers.forEach(img => {
+      if (!img.dataset.requested) {
+        img.dataset.requested = '1';
+        img.src = img.dataset.src;
+      }
+    });
     const target = metochitesLayers.find(img => img.dataset.emotion === requestedEmotion)
       || metochitesLayers.find(img => img.dataset.emotion === 'calm');
     metochitesLayers.forEach(img => img.classList.toggle('active', img === target));
