@@ -387,7 +387,7 @@
       min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 10px 14px 12px;
+      padding: 6px 14px 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -400,6 +400,7 @@
     }
 
     #nav-row {
+      margin: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -945,6 +946,7 @@
         <button class="nav-btn" id="btn-back" style="display:none;">← Назад</button>
       </div>
       <div class="nav-right">
+        <button class="nav-btn" id="btn-legend" style="display:none;">📜 Архив легенд</button>
         <button class="nav-btn" id="btn-sound">🔊 Звук: вкл</button>
       </div>
     </div>
@@ -1033,9 +1035,12 @@
     try { tg?.HapticFeedback?.impactOccurred?.(type); } catch (e) {}
   }
 
-  const STORAGE_KEY = 'anemas_progress_v9';
-  const TG_CLOUD_KEY = 'anemas_progress_v9';
-  const BOOK_ID = 'anemas';
+  const LEGACY_STORAGE_KEY = 'anemas_progress_v9';
+  let activeBookId = 'anemas';
+  const storageKey = (bookId = activeBookId) => bookId === 'anemas' ? LEGACY_STORAGE_KEY : `scriptorium_${bookId}_progress_v1`;
+  const cloudKey = (bookId = activeBookId) => bookId === 'anemas' ? LEGACY_STORAGE_KEY : `scriptorium_${bookId}_progress_v1`;
+  const ACTIVE_BOOK_KEY = 'scriptorium_active_book_id_v1';
+  const LAST_VIEW_KEY = 'scriptorium_last_view_v1';
   const AudioEngine = (() => {
     const SR = 22050;
     let enabled = true;
@@ -1368,6 +1373,23 @@
     [CLUES.WITNESS]: 'Старый сторож у замурованных Золотых ворот видел в полночь человека в плаще с императорским перстнем, который прошёл в малый храм с тяжёлым свёртком.'
   };
 
+  const P2_CLUES = {
+    WAX2: 'Фрагмент воска с двойным оттиском',
+    LATIN: 'Обрывок латинского счёта с восковой крошкой',
+    RING: 'След массивного перстня с геммой',
+    SCROLL: 'Черновик хрисовула с подчищенной датой',
+    LOCK: 'Царапины на внутреннем запоре ларца',
+    LEDGER: 'Запись о выдаче казённого воска'
+  };
+  const P2_CLUE_DETAILS = {
+    [P2_CLUES.WAX2]: 'На фрагменте сохранились два несовпадающих края одного и того же рельефа. Печать приложили дважды: первый раз сняли слепок, второй — пытались восстановить видимость обычного удостоверения. Это не случайный дефект, а след изготовления копии.',
+    [P2_CLUES.LATIN]: 'Счёт составлен рукой генуэзского факторa. Между строками застряла восковая крошка с примесью синего пигмента. Сам счёт подлинный, но лежал в сундуке так, словно его специально хотели обнаружить.',
+    [P2_CLUES.RING]: 'В пыли остался глубокий овальный след перстня с высокой геммой. Его оставил не случайный посетитель: кольцо прижимали к крышке, проверяя совпадение с вмятиной на воске.',
+    [P2_CLUES.SCROLL]: 'В черновике дата была соскоблена и переписана поверх волокон пергамента. Титулатура Михаила VIII вписана другой рукой, чем основной текст. Документ готовили не для архива, а для предъявления как уже существующее право.',
+    [P2_CLUES.LOCK]: 'Внутренний засов не был взломан. На его пазе видны свежие следы тонкого инструмента, которым можно было отвести язычок через узкую щель. Запертый изнутри ларец — инсценировка.',
+    [P2_CLUES.LEDGER]: 'В ведомости канцелярии отмечена выдача мягкого красного воска и синего пигмента без обычной подписи мастера. Время выдачи совпадает с периодом подготовки черновика хрисовула.'
+  };
+
   const modal = document.getElementById('modal');
   const modalBody = document.getElementById('modal-body');
   const modalTitle = document.getElementById('modal-title');
@@ -1375,6 +1397,18 @@
   modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
 
   function openLegendArchive() {
+    if (activeBookId === 'pechat') {
+      const p2Cards = [
+        ['Влахернский дворец','После возвращения города в 1261 году дворец вновь становился средоточием церемоний. Но восстановление власти не означало согласия: сторонники Михаила VIII и Ласкаридов по-разному читали одни и те же хрисовулы.'],
+        ['Иоанн IV Ласкарис','Юный наследник Никейской династии оставался символом законности для тех, кто считал, что возвращение Константинополя не отменяет прежних клятв.'],
+        ['Хрисовулы и императорская печать','Золотая булла удостоверяла не только распоряжение, но и память о том, кто имел право его издать. Поддельная дата или повторный восковой оттиск могли изменить смысл документа.'],
+        ['Патриарх Арсений и двор','Арсений защищал права Ласкаридов и не принимал политические решения Михаила VIII. Его убеждения делали его подозреваемым, но убеждение ещё не доказывает участие в краже.']
+      ];
+      modalTitle.textContent = 'Архив досье · Печать Палеолога';
+      modalBody.innerHTML = p2Cards.map((c,i) => '<div class="clue-item"><b>'+c[0]+'</b><span>'+c[1]+'</span></div>').join('');
+      modal.classList.add('open');
+      return;
+    }
     const unlocked = [
       state.clues.includes(CLUES.WAX),
       state.clues.includes(CLUES.SEAL) || state.branchesDone.gate,
@@ -1392,41 +1426,55 @@
     modal.classList.add('open');
   }
   document.getElementById('clue-bar').onclick = () => {
-    if (!state.clues.length) return;
+    if (!state.clues.length && !(state.redHerrings || []).length) return;
     haptic(); AudioEngine.playSfx('page');
-    modalTitle.textContent = 'Архив улик';
+    const details = activeBookId === 'pechat' ? P2_CLUE_DETAILS : CLUE_DETAILS;
+    modalTitle.textContent = activeBookId === 'pechat' ? 'Архив улик · Печать Палеолога' : 'Архив улик';
     modalBody.innerHTML = state.clues.map(c => {
-      const desc = CLUE_DETAILS[c] || 'Важная находка, проливающая свет на кражу.';
-      return `<div class="clue-item"><b>${c}</b><span>${desc}</span></div>`;
-    }).join('') + (state.redHerrings || []).map(c => `<div class="clue-item"><b style="color:#b98278">Обманка · ${c}</b><span>Следствие: подброшено для отвода глаз. Не входит в число ключевых доказательств.</span></div>`).join('');
+      const desc = details[c] || 'Важная находка, проливающая свет на расследование.';
+      return '<div class="clue-item"><b>'+c+'</b><span>'+desc+'</span></div>';
+    }).join('') + (state.redHerrings || []).map(c => '<div class="clue-item"><b style="color:#b98278">Обманка · '+c+'</b><span>Следствие: подброшено для отвода глаз. Не входит в число ключевых доказательств.</span></div>').join('');
     modal.classList.add('open');
   };
 
   // ===== Состояние =====
-  const DEFAULT_BRANCHES = { khartsmen: false, grigory: false, soranzo: false, gate: false };
-
-  const state = {
-    view: 'shelf',
-    scene: 's0_prologue',
-    emotion: 'calm',
-    clues: [],
-    redHerrings: [],
-    branchesDone: { ...DEFAULT_BRANCHES },
-    history: [],
-    deductionErrors: 0,
-    hasStarted: false,
-    updatedAt: 0
+  const DEFAULT_BRANCHES = {
+    khartsmen: false, grigory: false, soranzo: false, gate: false,
+    arseniy: false, genoa: false, keeper: false, chancery: false
   };
+
+  function createBookState(bookId) {
+    return {
+      bookId,
+      view: 'shelf',
+      scene: bookId === 'pechat' ? 'p2_prologue' : 's0_prologue',
+      resumeScene: null,
+      emotion: 'calm',
+      clues: [],
+      redHerrings: [],
+      branchesDone: { ...DEFAULT_BRANCHES },
+      history: [],
+      deductionErrors: 0,
+      hasStarted: false,
+      epilogueChoice: '',
+      updatedAt: 0
+    };
+  }
+  let state = createBookState('anemas');
+  const bookStates = { anemas: state, pechat: createBookState('pechat') };
 
   function serialize() {
     return {
+      bookId: activeBookId,
       scene: state.scene,
+      resumeScene: state.resumeScene || state.scene,
       clues: state.clues,
       redHerrings: state.redHerrings || [],
       branchesDone: { ...state.branchesDone, _deductionErrors: state.deductionErrors || 0, _redHerrings: state.redHerrings || [] },
-      history: state.history.slice(-18),
+      history: state.history.slice(-24),
       deductionErrors: state.deductionErrors || 0,
       hasStarted: state.hasStarted,
+      epilogueChoice: state.epilogueChoice || '',
       updatedAt: state.updatedAt || Date.now()
     };
   }
@@ -1434,43 +1482,80 @@
   function applyData(data) {
     if (!data || typeof data !== 'object') return;
     if (typeof data.scene === 'string' && scenes[data.scene]) state.scene = data.scene;
+    if (typeof data.resumeScene === 'string' && scenes[data.resumeScene]) state.resumeScene = data.resumeScene;
+    else if (typeof data.scene === 'string' && scenes[data.scene] && !scenes[data.scene].shelf) state.resumeScene = data.scene;
     if (Array.isArray(data.clues)) state.clues = data.clues;
     if (Array.isArray(data.redHerrings)) state.redHerrings = data.redHerrings;
     else if (Array.isArray(data.branchesDone?._redHerrings)) state.redHerrings = data.branchesDone._redHerrings;
     if (data.branchesDone && typeof data.branchesDone === 'object') {
       state.branchesDone = { ...DEFAULT_BRANCHES, ...data.branchesDone };
-      if (data.deductionErrors == null && data.branchesDone._deductionErrors != null) state.deductionErrors = Math.max(0, Number(data.branchesDone._deductionErrors) || 0);
     }
-    if (Array.isArray(data.history)) state.history = data.history.slice(-18);
+    if (Array.isArray(data.history)) state.history = data.history.slice(-24);
     state.deductionErrors = Math.max(0, Number(data.deductionErrors ?? data.branchesDone?._deductionErrors) || 0);
-    state.hasStarted = Boolean(data.hasStarted || (data.scene && data.scene !== 's0_prologue' && data.scene !== 'shelf'));
+    state.hasStarted = Boolean(data.hasStarted || (data.scene && data.scene !== 's0_prologue' && data.scene !== 'p2_prologue' && data.scene !== 'shelf'));
+    state.epilogueChoice = data.epilogueChoice || '';
     state.updatedAt = Number(data.updatedAt) || Date.now();
   }
 
-  function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize())); } catch (e) {} }
-  function loadLocal() {
+  function saveLocal() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      bookStates[activeBookId] = state;
+      localStorage.setItem(storageKey(), JSON.stringify(serialize()));
+      localStorage.setItem(ACTIVE_BOOK_KEY, activeBookId);
+    } catch (e) {}
+  }
+  function loadLocal(bookId = activeBookId) {
+    try {
+      const raw = localStorage.getItem(storageKey(bookId));
       if (raw) return JSON.parse(raw);
+      if (bookId === 'anemas') {
+        const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (legacy) return JSON.parse(legacy);
+      }
     } catch (e) {}
     return null;
   }
+
+  function activateBook(bookId, data = null) {
+    if (bookId !== 'anemas' && bookId !== 'pechat') return;
+    bookStates[activeBookId] = state;
+    activeBookId = bookId;
+    state = bookStates[bookId] || createBookState(bookId);
+    state.bookId = bookId;
+    if (data) applyData(data);
+    try {
+      localStorage.setItem(ACTIVE_BOOK_KEY, bookId);
+      localStorage.setItem(LAST_VIEW_KEY, 'game');
+    } catch (e) {}
+  }
   function saveTgCloud() {
     try {
-      if (tg?.CloudStorage?.setItem) tg.CloudStorage.setItem(TG_CLOUD_KEY, JSON.stringify(serialize()), () => {});
+      if (tg?.CloudStorage?.setItem) tg.CloudStorage.setItem(cloudKey(), JSON.stringify(serialize()), () => {});
     } catch (e) {}
   }
   function loadTgCloud() {
     return new Promise(resolve => {
       try {
         if (!tg?.CloudStorage?.getItem) return resolve(null);
-        tg.CloudStorage.getItem(TG_CLOUD_KEY, (err, val) => {
+        tg.CloudStorage.getItem(cloudKey(), (err, val) => {
           if (err || !val) return resolve(null);
           try { resolve(JSON.parse(val)); } catch (e) { resolve(null); }
         });
       } catch (e) { resolve(null); }
     });
   }
+  function loadTgCloudForBook(bookId) {
+    return new Promise(resolve => {
+      try {
+        if (!tg?.CloudStorage?.getItem) return resolve(null);
+        tg.CloudStorage.getItem(cloudKey(bookId), (err, val) => {
+          if (err || !val) return resolve(null);
+          try { resolve(JSON.parse(val)); } catch (e) { resolve(null); }
+        });
+      } catch (e) { resolve(null); }
+    });
+  }
+
   function withTimeout(promise, ms = 2400) {
     return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
   }
@@ -1482,7 +1567,7 @@
     if (!tg?.initData) return;
     try {
       await gameApi('/progress', 'PUT', {
-        book_id: BOOK_ID,
+        book_id: activeBookId,
         scene: payload.scene,
         clues: payload.clues,
         branchesDone: payload.branchesDone
@@ -1492,13 +1577,13 @@
     }
   }
 
-  async function loadCloud() {
+  async function loadCloud(bookId = activeBookId) {
     const candidates = [];
-    const tgData = await loadTgCloud();
+    const tgData = await loadTgCloudForBook(bookId);
     if (tgData) candidates.push(tgData);
     if (tg?.initData) {
       try {
-        const response = await gameApi('/progress?book_id=' + encodeURIComponent(BOOK_ID));
+        const response = await gameApi('/progress?book_id=' + encodeURIComponent(bookId));
         if (response.progress) candidates.push(response.progress);
       } catch (error) {
         // При недоступности архива используем локальную копию и Telegram CloudStorage.
@@ -1516,37 +1601,18 @@
       shelf: true,
       textDynamic: () => 'Тишина архива хранит шёпот веков.\n\nКаждая книга — отдельная эпоха и расследование. Выбери манускрипт на полке:',
       dynamicChoices: () => {
-        const saved = loadLocal();
-        const sceneSaved = saved?.scene && saved.scene !== 's0_prologue';
-        const choices = [
-          {
-            text: sceneSaved
-              ? '📖 I. Кодекс Анемас — продолжить расследование'
-              : '📖 I. Кодекс Анемас — Константинополь, 1453 (начать)',
-            action: 'open_book',
-            gold: true
-          },
-          {
-            text: '📕 II. Печать Палеолога — открыть предание',
-            next: 'soon_book_2',
-            subtle: true
-          },
-          {
-            text: '📜 III. Берестяной заговор — Новгород, XV век (скоро)',
-            next: 'soon_book_3',
-            subtle: true
-          }
+        const a = loadLocal('anemas');
+        const p = loadLocal('pechat');
+        const aScene = a?.resumeScene || a?.scene;
+        const pScene = p?.resumeScene || p?.scene;
+        const aSaved = Boolean(aScene && aScene !== 'shelf' && aScene !== 's0_prologue');
+        const pSaved = Boolean(pScene && pScene !== 'shelf' && pScene !== 'p2_prologue');
+        return [
+          { text: aSaved ? '📖 I. Кодекс Анемас — продолжить расследование' : '📖 I. Кодекс Анемас — Константинополь, 1453 (начать)', action: 'open_book', gold: true },
+          { text: pSaved ? '📕 II. Печать Палеолога — Константинополь, 1261 (продолжить расследование)' : '📕 II. Печать Палеолога — Константинополь, 1261 (начать)', action: 'open_pechat', gold: true },
+          { text: '📜 III. Берестяной заговор — Новгород, XV век (скоро)', next: 'soon_book_3', subtle: true },
+          { text: '📘 IV. Печать дожа — Венеция, XV век (скоро)', next: 'soon_book_4', subtle: true }
         ];
-        choices.push({ text: '📜 Архив легенд', action: 'open_legend', subtle: true });
-        choices.push({ text: '📘 IV. Печать дожа — Венеция, XV век (скоро)', next: 'soon_book_4', subtle: true });
-        if (sceneSaved) {
-          choices.push({
-            text: '↺ Начать «Кодекс Анемас» заново',
-            action: 'reset_book',
-            subtle: true
-          });
-        }
-        return choices;
       }
     },
 
@@ -2149,6 +2215,333 @@ C — ante auroram`,
       text: 'Ты обвиняешь Соранцо. Он смеётся и разводит пустыми руками, а его корабли уходят из бухты на рассвете. Рукопись исчезает вместе с ночью.',
       choices: [{ text: 'Вернуться к сопоставлению улик', next: 'd1_review' }]
     }
+
+    ,
+
+    // ===== ГЛАВА II · ПЕЧАТЬ ПАЛЕОЛОГА (1261) =====
+    p2_prologue: {
+      title: 'Глава II · Константинополь, осень 1261',
+      emotion: 'calm',
+      text: [
+        'Ты — Кирилл Мелитениот, императорский хартофилакс. Твоя служба — хранить печати, сверять почерки и помнить, какой воск принадлежит какой канцелярии. В архиве тебя знают по одной привычке: ты никогда не читаешь документ, пока не осмотришь его края.',
+        'Константинополь вернулся под власть греков. В июле войско Алексея Стратигопула вошло в город почти без сопротивления; латинский двор бежал, а над Влахернами вновь подняли знамёна Михаила VIII Палеолога. Но возвращённые стены не принесли единства. Одни славят императора, другие шепчут о правах юного Иоанна IV Ласкариса — наследника Никейской династии.',
+        'Осень сменилась ранним декабрьским холодом. Во дворце готовятся к рождественским торжествам и к церемониям, которыми Михаил намерен закрепить новую власть. Из сокровищницы исчезла древняя государственная печать первых императоров — та самая «Печать Палеолога», которой скрепляли важнейшие хрисовулы. Без неё старые грамоты трудно удостоверить, а новые притязания можно объявить единственно законными.',
+        'Ларец нашли запертым изнутри. Замок цел, ключи на месте. На пыли крышки остался отпечаток массивного кольца, но ни у одного придворного такого перстня не числится. Слуги клянутся, что никто не входил. Стража уверяет, что никто не выходил.',
+        'Тебя вызывают в малую залу Влахернского дворца. Георгий Акрополит, ближайший советник двора, передаёт тебе опись и просит вернуть печать до Рождества. Он не произносит имени Иоанна Ласкариса, но между строк звучит именно оно. Ты понимаешь: расследование может спасти архив — или разрушить хрупкий мир города.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Осмотреть ларец и зафиксировать след внутреннего запора', next: 'p2_hub', addClue: 'Царапины на внутреннем запоре ларца', gold: true },
+        { text: 'Начать расследование во дворце', next: 'p2_hub', subtle: true }
+      ]
+    },
+
+    p2_hub: {
+      title: 'Влахернский дворец · четыре пути расследования',
+      emotion: 'thinking',
+      textDynamic: () => 'На столе лежит опись сокровищницы, рядом — чистый лист для заметок. Перед тобой четыре направления. Патриарх Арсений защищает Ласкаридов; генуэзцы торгуются за привилегии; хранитель ларца отвечает за замки; канцелярия готовит документы к коронации.\n\nКаждая беседа открывает не только сведения, но и чью-то заинтересованность в том, чтобы ты увидел именно её.',
+      dynamicChoices: () => {
+        const c = [];
+        if (!state.branchesDone.arseniy) c.push({ text: 'I. Патриарх Арсений — покои у Святой Софии', next: 'p2_a1_arseniy', gold: true });
+        if (!state.branchesDone.genoa) c.push({ text: 'II. Генуэзский посол — тайная встреча у Золотого Рога', next: 'p2_b1_genoa' });
+        if (!state.branchesDone.keeper) c.push({ text: 'III. Алексей Филантропен — хранитель ларца', next: 'p2_c1_keeper' });
+        const count = ['arseniy','genoa','keeper'].filter(k => state.branchesDone[k]).length;
+        if (!state.branchesDone.chancery && count >= 2) c.push({ text: 'IV. Скрипторий и канцелярия — доступ открыт', next: 'p2_d1_chancery', gold: true });
+        if (state.clues.length >= 3 || state.branchesDone.chancery) c.push({ text: 'Сопоставить найденное и перейти к дедукции', next: 'p2_review', subtle: true });
+        c.push({ text: 'Вернуться на полку хроник', next: 'shelf', subtle: true });
+        return c;
+      }
+    },
+
+    p2_a1_arseniy: {
+      title: 'I ветка · Покои патриарха Арсения',
+      emotion: 'suspicious',
+      text: [
+        'Покои патриарха находятся в стороне от шумных дворцовых переходов. За окнами видны купола Святой Софии, а на столе лежат письма, перевязанные простыми шерстяными нитями. Арсений принимает тебя стоя. Он не предлагает вина и не спрашивает о здоровье: сразу говорит, что знает, зачем ты пришёл.',
+        '«Печать нужна не только Михаилу, — произносит он. — Ею подтверждали грамоты, выданные ещё до возвращения города. Если исчезнет знак, завтра объявят сомнительным и само право тех, кому эти грамоты принадлежат». Он не скрывает, что считает Иоанна IV законным наследником. Но его голос ровен, без торжества.',
+        'Ты замечаешь на пальцах патриарха следы красного воска. Арсений объясняет, что утром заверял монастырскую грамоту. На краю одного письма виден отпечаток, словно печать приложили дважды: рельеф чуть смещён, а края воска образуют тонкую ступеньку.',
+        '«Я не крал государственную печать, — говорит Арсений. — Но если кто-то изготовил копию, искать следует не в алтаре, а там, где умеют снимать оттиски и переписывать хрисовулы». В его словах есть обвинение, однако нет доказательства.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Осмотреть грамоты и восковые оттиски', next: 'p2_a1b_letters', gold: true },
+        { text: 'Надавить на патриарха и потребовать назвать заговорщиков', next: 'p2_a1b_pressure' },
+        { text: 'Вернуться во дворец', next: 'p2_hub', markBranch: 'arseniy', subtle: true }
+      ]
+    },
+
+    p2_a1b_letters: {
+      title: 'Патриаршие грамоты · Двойной след',
+      emotion: 'thinking',
+      text: [
+        'Ты просишь разрешения осмотреть грамоты. Арсений колеблется, затем подвигает к тебе два документа. На первом оттиск чистый: края ровные, рельеф глубокий. На втором поверхность воска будто пережила два прикосновения. В одном месте линии не совпадают, а под выступом застыл тонкий полумесяц воска.',
+        'Ты достаёшь из футляра деревянную пластинку и осторожно сравниваешь рельеф. Это не две разные печати. Перед тобой след одного и того же знака, приложенного повторно с небольшим сдвигом. Так поступают, когда сначала снимают форму, а затем стараются скрыть вмешательство обычным оттиском.',
+        'Арсений наблюдает молча. «Теперь ты видишь, почему я не доверяю дворцовым обещаниям, — говорит он. — Но не путай мою неприязнь к узурпации с доказательством кражи». Он позволяет забрать крошечный фрагмент воска, отделившийся от края грамоты.',
+        'На обороте фрагмента заметен след волокна, похожий на остаток мягкой формы. Кто-то мог изготовить слепок государственной печати, не похищая оригинал навсегда.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Забрать фрагмент воска с двойным оттиском', next: 'p2_hub', addClue: P2_CLUES.WAX2, markBranch: 'arseniy', gold: true },
+        { text: 'Оставить фрагмент и вернуться', next: 'p2_hub', markBranch: 'arseniy', subtle: true }
+      ]
+    },
+
+    p2_a1b_pressure: {
+      title: 'Патриаршие покои · Давление',
+      emotion: 'scared',
+      text: [
+        'Ты называешь Арсения возможным участником заговора и требуешь признания. Патриарх не повышает голоса. Он лишь просит тебя повторить обвинение при свидетелях, а затем указывает на открытые двери: в коридоре уже стоят два монаха.',
+        '«Если ты пришёл за правдой, задавай вопросы. Если за признанием — его можно получить у любого испуганного человека». На столе лежит записка о встрече некоего монастырского посланника с неизвестным секретарём. Имя в строке подчёркнуто, будто его оставили специально для твоего взгляда.',
+        'Ты проверяешь бумагу: чернила свежие, край обрезан ножом, а подпись не совпадает с рукой писца. Это слишком удобное свидетельство. Его можно принять за след патриарха, но пока оно доказывает только то, что кто-то хотел направить подозрение в эту сторону.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Сохранить сомнительную записку как ложный след', next: 'p2_hub', addRedHerring: 'Подложная записка о встрече патриаршего посланника', markBranch: 'arseniy', gold: true },
+        { text: 'Не брать подделку и вернуться во дворец', next: 'p2_hub', markBranch: 'arseniy' }
+      ]
+    },
+
+    p2_b1_genoa: {
+      title: 'II ветка · Генуэзцы у Золотого Рога',
+      emotion: 'suspicious',
+      text: [
+        'Вечером ты приходишь к складам у Золотого Рога. Генуэзский посол принимает тебя не в официальной резиденции, а в конторе купца, где пахнет мокрой шерстью, смолой и чернилами. После договора в Нимфее генуэзцы рассчитывают укрепить свои позиции в торговле, особенно теперь, когда Венеция потеряла прежнее влияние в городе.',
+        'Посол говорит, что исчезновение печати может сорвать подтверждение старых привилегий. Он заинтересован в спокойствии, но его люди могли бы выиграть от дворцовой неразберихи. На столе лежат счета за перевозку пергамента, воска и красителей. Один лист убран отдельно, будто его недавно читали.',
+        'Ты замечаешь носильщика, который дважды проходит мимо конторы с пустой корзиной. Он не смотрит на тебя, но каждый раз задерживается у двери склада. Посол уверяет, что это обычный служащий. Его ответ звучит слишком быстро.',
+        'В сундуке купца обнаруживается небольшая печать с императорским орлом. Она выглядит почти убедительно, но металл слишком чист, а бороздки резца не покрыты патиной. Это новодел, изготовленный для того, чтобы его нашли.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Проследить за носильщиком', next: 'p2_b1b_tail', gold: true },
+        { text: 'Обыскать сундук и зафиксировать находку', next: 'p2_b1c_chest' },
+        { text: 'Вернуться без обыска', next: 'p2_hub', markBranch: 'genoa', subtle: true }
+      ]
+    },
+
+    p2_b1b_tail: {
+      title: 'Золотой Рог · За носильщиком',
+      emotion: 'thinking',
+      text: [
+        'Носильщик уходит вдоль причала, минует рыбный рынок и сворачивает к маленькому складу, где хранятся ящики с тканями. Ты держишься на расстоянии. У двери он передаёт свёрток человеку в плаще, но тот не открывает его — только проверяет узел и прячет под доски настила.',
+        'Когда оба уходят, ты находишь обрывок латинского счёта. В нём перечислены воск, тонкая проволока и плата за переплёт. Между строк застряла красная восковая крошка. На ней виден фрагмент двойной линии, похожий на след формы.',
+        'Счёт действительно связан с генуэзской конторой, но дата расходится с датой исчезновения печати. Вероятно, его подбросили в цепочку улик, чтобы подозрение пало на торговцев. Однако крошка заслуживает сравнения с патриаршим фрагментом.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Забрать обрывок латинского счёта', next: 'p2_hub', addClue: P2_CLUES.LATIN, markBranch: 'genoa', gold: true },
+        { text: 'Запомнить место и вернуться', next: 'p2_hub', markBranch: 'genoa', subtle: true }
+      ]
+    },
+
+    p2_b1c_chest: {
+      title: 'Склад · Печать-новодел',
+      emotion: 'suspicious',
+      text: [
+        'В сундуке лежит небольшой металлический штамп с орлом и буквами, подражающими старому императорскому титулу. Купец уверяет, что никогда его не видел. Но ты сразу замечаешь: металл не потемнел в углублениях, а края рисунка слишком остры для вещи, которую десятилетиями хранили в сокровищнице.',
+        'На поверхности нет следов настоящего воска, зато на бархате под штампом рассыпана свежая крошка. Печать положили сюда недавно. Это не пропавшая государственная реликвия, а приманка для следователя.',
+        'Купец сердится, что его дом выставлен на посмешище. Ты не оправдываешь его, но и не можешь назвать виновным только потому, что подделку нашли в его сундуке.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Зафиксировать новодел как обманку', next: 'p2_hub', addRedHerring: 'Подброшенная печать-новодел в генуэзском сундуке', markBranch: 'genoa', gold: true },
+        { text: 'Оставить сундук и вернуться', next: 'p2_hub', markBranch: 'genoa' }
+      ]
+    },
+
+    p2_c1_keeper: {
+      title: 'III ветка · Алексей Филантропен',
+      emotion: 'suspicious',
+      text: [
+        'Алексей Филантропен служит хранителем сокровищницы много лет. Он встречает тебя у двери, где на бронзовой накладке всё ещё виден след сорванной пломбы. Сам ларец стоит на низком столе. Алексей утверждает, что запер его лично и ушёл только после того, как услышал щелчок внутреннего механизма.',
+        'Ты осматриваешь замок при свете лампы. На металле нет грубых царапин, зато в узкой щели заметен след тонкого инструмента. Запор можно было отвести снаружи, если знать, куда нажать. Значит, ларец не был чудесным образом заперт изнутри: кто-то знал его устройство.',
+        'На крышке в пыли виден овальный отпечаток кольца. Глубокий край говорит о тяжёлом перстне с выступающей геммой. Алексей показывает свои руки: его печатка плоская, с простым крестом. Он настаивает, что у стражи нет колец подобного размера.',
+        '«Кто-то хотел, чтобы вы подумали обо мне, — говорит хранитель. — Я отвечаю за ларец, но не за каждую руку, которая проходит через дворец».'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Сличить след с перстнями дворцовой стражи', next: 'p2_c1b_ring', gold: true },
+        { text: 'Обвинить хранителя немедленно', next: 'p2_false_keeper' },
+        { text: 'Вернуться и проверить другие ветки', next: 'p2_hub', markBranch: 'keeper', subtle: true }
+      ]
+    },
+
+    p2_c1b_ring: {
+      title: 'Сокровищница · Гемма в пыли',
+      emotion: 'thinking',
+      text: [
+        'Ты приносишь к ларцу восковые отпечатки перстней трёх стражников. Ни один не совпадает с овальным следом. Тогда Алексей достаёт опись допущенных к сокровищнице лиц. Среди имён есть секретарь, сопровождавший Георгия Акрополита на закрытых совещаниях. Его перстень описан как массивный, с высокой геммой.',
+        'Сопоставление не даёт полного доказательства: отпечаток на пыли не сохраняет рисунок камня. Но ширина обода и угол давления совпадают. На внутренней стороне крышки ты находишь крошечный след красного воска, а рядом — частицу синего пигмента.',
+        'Алексей подтверждает, что секретарь приходил осматривать ларец за день до исчезновения. При этом приказ был устным, без записи в журнале. Хранитель не решается произнести обвинение, но теперь у тебя есть направление.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Снять и сохранить описание следа перстня', next: 'p2_hub', addClue: P2_CLUES.RING, markBranch: 'keeper', gold: true },
+        { text: 'Вернуться без образца', next: 'p2_hub', markBranch: 'keeper' }
+      ]
+    },
+
+    p2_d1_chancery: {
+      title: 'IV ветка · Скрипторий и канцелярия',
+      emotion: 'thinking',
+      text: [
+        'После двух посещённых веток тебе открывают дверь канцелярии. Здесь пахнет железистыми чернилами, пемзой и влажным пергаментом. Писцы готовят хрисовулы к торжествам, переписывают старые грамоты и составляют новые списки пожалований. За ширмой работает секретарь, чьё имя не указано в обычной ведомости.',
+        'Ты просишь показать черновики документов о подтверждении императорских прав. Один лист лежит отдельно. В нём Михаил VIII назван единственным наследником власти, а прежние пожалования Иоанна IV описаны как временные уступки. Формулировки необычайно резки для канцелярского текста.',
+        'В строке даты волокна пергамента подняты, будто цифры соскоблили ножом и вписали заново. Чернила на исправлении темнее, чем в основном тексте. Ты видишь две руки: основной текст писал обученный писец, а титулатуру добавил человек, привыкший подписывать распоряжения.',
+        'Рядом лежит ведомость выдачи воска и синего пигмента. На ней нет подписи мастера. Такая запись могла быть случайной небрежностью, но совпадение с восковой крошкой и следом геммы слишком точное.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Сличить почерк, чернила и дату', next: 'p2_d1b_document', gold: true },
+        { text: 'Спросить писца, кто исправлял хрисовул', next: 'p2_d1b_document' }
+      ]
+    },
+
+    p2_d1b_document: {
+      title: 'Канцелярия · Дата, титул и рука',
+      emotion: 'thinking',
+      text: [
+        'Ты кладёшь рядом три документа: старую грамоту Ласкаридов, свежую копию для дворцового архива и черновик нового хрисовула. В старых листах дата написана железистыми чернилами с характерным нажимом. В черновике цифры выведены другой рукой, а поверх соскоба нанесён состав, который скрывает повреждение волокон.',
+        'Ты сравниваешь титул Михаила с его подлинными распоряжениями. В официальных документах писец использует устойчивую формулу. Здесь же слова переставлены так, чтобы единоличное право императора выглядело древним и бесспорным. Это не ошибка переписчика: текст намеренно меняет смысл прежних обязательств.',
+        'Ведомость показывает выдачу казённого воска и синего пигмента в тот же вечер, когда секретарь осматривал ларец. На краю листа — едва заметный след большого кольца. Он совпадает с шириной отпечатка на пыли.',
+        'Ты забираешь копию черновика и ведомости. Теперь ясно: двойной оттиск нужен был для слепка, кольцо связывает работу с дворцовым секретарём, а подчищенная дата должна была превратить подделку в основание для новой власти.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Забрать черновик хрисовула и запись о воске', next: 'p2_hub', addClue: P2_CLUES.SCROLL, addClue2: P2_CLUES.LEDGER, markBranch: 'chancery', gold: true },
+        { text: 'Забрать только черновик', next: 'p2_hub', addClue: P2_CLUES.SCROLL, markBranch: 'chancery' }
+      ]
+    },
+
+    p2_review: {
+      title: 'Перед дедукцией · Сопоставление досье',
+      emotion: 'thinking',
+      textDynamic: () => 'На столе разложены найденные фрагменты: воск с двойным оттиском, латинский счёт, след перстня и черновик хрисовула. В отдельной стопке лежат предметы, которые могли быть подброшены.\n\nНе спеши обвинять того, кто громче всех говорит о законности. Важно понять, кто имел доступ, зачем понадобилась копия, чьё кольцо оставило след и кому была выгодна подмена документа.',
+      dynamicChoices: () => [
+        { text: 'Начать четырёхступенчатую дедукцию', next: 'p2_deduction_1', gold: true },
+        { text: 'Вернуться к веткам расследования', next: 'p2_hub', subtle: true },
+        { text: 'Обвинить патриарха Арсения', next: 'p2_false_arseniy' },
+        { text: 'Обвинить генуэзцев', next: 'p2_false_genoa' },
+        { text: 'Обвинить хранителя ларца', next: 'p2_false_keeper' }
+      ]
+    },
+
+    p2_deduction_1: {
+      title: 'Дедукция · Шаг I из IV',
+      emotion: 'thinking',
+      text: 'Первый вопрос: кто имел доступ одновременно к воску и к ларцу? Патриарх мог работать с восковыми грамотами, генуэзцы — покупать материалы, но только дворцовая канцелярия и хранитель имели законный доступ к казённым запасам и механизму сокровищницы. Не путай возможность купить воск с правом получить его из дворцовой кладовой.',
+      choices: [
+        { text: 'Дворцовая канцелярия и хранитель ларца', next: 'p2_deduction_2', gold: true },
+        { text: 'Только генуэзские купцы', next: 'p2_deduction_1_hint', deductionError: true },
+        { text: 'Только патриарх Арсений', next: 'p2_deduction_1_hint', deductionError: true }
+      ]
+    },
+    p2_deduction_1_hint: {
+      title: 'Дедукция · Доступ',
+      emotion: 'suspicious',
+      text: 'Проверь не только наличие воска, но и происхождение материалов. Казённый воск выдавался по ведомости, а ларец открывался при участии хранителя. Торговец мог достать сырьё, но не имел доступа к внутреннему механизму сокровищницы.',
+      choices: [{ text: 'Вернуться к первому вопросу', next: 'p2_deduction_1', subtle: true }]
+    },
+    p2_deduction_2: {
+      title: 'Дедукция · Шаг II из IV',
+      emotion: 'thinking',
+      text: 'Зачем понадобился двойной оттиск? Если бы печать хотели просто украсть и продать, достаточно было бы вынести оригинал. Но след показывает два последовательных прикосновения: сначала снимали форму, затем оставили обычный оттиск, чтобы скрыть вмешательство. Копия могла удостоверять документ, пока оригинал оставался в руках заказчика или был спрятан.',
+      choices: [
+        { text: 'Сняли копию для подделки грамоты', next: 'p2_deduction_3', gold: true },
+        { text: 'Хотели расколоть печать на части', next: 'p2_deduction_2_hint', deductionError: true },
+        { text: 'Патриарх случайно испортил оттиск', next: 'p2_deduction_2_hint', deductionError: true }
+      ]
+    },
+    p2_deduction_2_hint: {
+      title: 'Дедукция · Назначение слепка',
+      emotion: 'suspicious',
+      text: 'Смещение рельефа повторяется по всей окружности, а под воском сохранился след формы. Это технологический отпечаток, а не случайная поломка. Ищи документ, которому требовался убедительный знак власти.',
+      choices: [{ text: 'Вернуться ко второму вопросу', next: 'p2_deduction_2', subtle: true }]
+    },
+    p2_deduction_3: {
+      title: 'Дедукция · Шаг III из IV',
+      emotion: 'thinking',
+      text: 'Чей перстень оставил след на пыли? Ни кольцо Алексея, ни перстни стражников не совпали с овальным отпечатком. В описи допущенных к сокровищнице лиц есть секретарь, сопровождавший Георгия Акрополита. Его массивная гемма соответствует ширине следа, а ведомость выдачи воска совпадает по времени с его визитом.',
+      choices: [
+        { text: 'Перстень тайного советника / секретаря', next: 'p2_deduction_4', gold: true },
+        { text: 'Перстень самого хранителя Алексея', next: 'p2_deduction_3_hint', deductionError: true },
+        { text: 'Перстень генуэзского посла', next: 'p2_deduction_3_hint', deductionError: true }
+      ]
+    },
+    p2_deduction_3_hint: {
+      title: 'Дедукция · След геммы',
+      emotion: 'suspicious',
+      text: 'Сравни отпечаток не с должностью, а с размером и формой. След не совпадает с кольцами людей, постоянно стоявших у ларца. В журнале отдельно отмечен визит дворцового секретаря, которого не внесли в обычный список.',
+      choices: [{ text: 'Вернуться к третьему вопросу', next: 'p2_deduction_3', subtle: true }]
+    },
+    p2_deduction_4: {
+      title: 'Дедукция · Шаг IV из IV',
+      emotion: 'scared',
+      text: 'Остаётся вопрос о заказчике. Секретарь мог изготовить слепок и исправить дату, но зачем ему рисковать ради одного документа? Поддельный хрисовул должен был лишить Иоанна IV права предъявлять старые грамоты. Это политическая цель, а не личная выгода писца. Власть, которой мешали Ласкариды, находилась у Михаила VIII Палеолога.',
+      choices: [
+        { text: 'Истинный заказчик — Михаил VIII Палеолог', next: 'p2_e_true', gold: true },
+        { text: 'Истинный заказчик — только генуэзский посол', next: 'p2_deduction_4_hint', deductionError: true },
+        { text: 'Истинный заказчик — патриарх Арсений', next: 'p2_deduction_4_hint', deductionError: true }
+      ]
+    },
+    p2_deduction_4_hint: {
+      title: 'Дедукция · Мотив',
+      emotion: 'scared',
+      text: 'Посол мог получить выгоду от беспорядка, а патриарх защищал права Ласкаридов. Но только двор имел прямую политическую выгоду от документа, который объявлял бы старые грамоты сомнительными и закреплял единоличную власть Михаила.',
+      choices: [{ text: 'Вернуться к последнему вопросу', next: 'p2_deduction_4', subtle: true }]
+    },
+
+    p2_false_arseniy: {
+      title: 'Ложный финал · Обвинение патриарха',
+      emotion: 'scared',
+      text: 'Ты объявляешь Арсения виновником исчезновения печати. Весть быстро проходит по монастырям и рынкам. Сторонники Ласкаридов выходят к Святой Софии, двор отвечает усилением стражи, а каждый спор о старых грамотах превращается в спор о вере и верности. Но двойной оттиск и исправленная дата так и остаются без объяснения. Ты обвинил человека за его убеждения, а не за следы на воске. В городе начинается смута, и настоящая рука остаётся в тени.',
+      choices: [{ text: 'Вернуться к сопоставлению улик', next: 'p2_review', gold: true }]
+    },
+    p2_false_genoa: {
+      title: 'Ложный финал · Обвинение генуэзцев',
+      emotion: 'scared',
+      text: 'Ты обвиняешь генуэзцев и требуешь закрыть их склады. Торговый союз, необходимый городу после возвращения из латинского владычества, оказывается под угрозой. Корабли задерживаются, цены растут, а посол отзывает людей от переговоров. Новодельная печать была подброшена именно для такого исхода. В сундуке нашли улику, но не нашли ни настоящую форму, ни исправленный хрисовул. Ты повредил союз и потерял время.',
+      choices: [{ text: 'Вернуться к сопоставлению улик', next: 'p2_review', gold: true }]
+    },
+    p2_false_keeper: {
+      title: 'Ложный финал · Обвинение хранителя',
+      emotion: 'scared',
+      text: 'Ты отдаёшь Алексея Филантропена под стражу. Он не сопротивляется, но просит занести в протокол: ключи не покидали его пояса, а замок был отведён тонким инструментом извне. Пока хранителя допрашивают, канцелярия успевает уничтожить черновые листы. След кольца больше некому сопоставить с журналом визитов. Ты наказал человека, отвечавшего за ларец, но не нашёл того, кто распорядился изготовить копию.',
+      choices: [{ text: 'Вернуться к сопоставлению улик', next: 'p2_review', gold: true }]
+    },
+
+    p2_e_true: {
+      title: 'Истинный финал · Перед Рождеством',
+      emotion: 'scared',
+      text: [
+        'Ты входишь в малую залу Влахернского дворца с папкой, перевязанной простой нитью. За столом сидят Михаил VIII и Георгий Акрополит. Ты не называешь обвинение сразу. Сначала раскладываешь фрагмент двойного воска, латинский счёт, описание кольца, черновик хрисовула и ведомость казённого воска. Затем показываешь, как подчищенная дата меняет смысл документа.',
+        'Михаил долго смотрит на лист. «Город только что возвращён, — говорит он. — Империя не выдержит новой борьбы за престол». Ты отвечаешь, что именно поэтому печать должна удостоверять правду, а не заменять её. Георгий Акрополит молчит. Его взгляд задерживается на следе геммы.',
+        'После долгой паузы император признаёт: печать не похитили враги и не вывезли купцы. Её спрятали по приказу двора, чтобы старые грамоты сторонников Иоанна IV нельзя было предъявить вовремя. Слепок предназначался для нового хрисовула, который должен был представить власть Михаила как единственно законную. Секретарь исполнил распоряжение, но политическая воля исходила от самого василевса.',
+        'Ты спрашиваешь, где оригинал. Михаил указывает на запертый ларец в соседней комнате. Печать лежит там, под двойным дном, завёрнутая в ткань. До Рождества остаётся несколько дней. Теперь у тебя два пути: сохранить тайну ради спокойствия города или передать правду патриарху, рискуя вновь разжечь спор о престоле.'
+      ].join('\n\n'),
+      choices: [
+        { text: 'Сохранить тайну ради мира в Константинополе', next: 'p2_e_epilogue', epilogueChoice: 'silence', gold: true },
+        { text: 'Передать правду патриарху Арсению', next: 'p2_e_epilogue', epilogueChoice: 'truth' }
+      ]
+    },
+
+    p2_e_epilogue: {
+      title: 'Эпилог · Рождество 1261 года',
+      emotion: 'calm',
+      textDynamic: () => state.epilogueChoice === 'truth'
+        ? 'Ты передаёшь Арсению копии документов и объясняешь, что печать найдена. Патриарх не призывает к немедленному восстанию: он требует, чтобы хрисовул был отозван, а права Иоанна IV хотя бы не уничтожались подложной датой. Во дворце начинается тяжёлый торг. Город узнаёт часть правды, но не все её имена. На Рождество колокола звучат тревожно, зато архив больше не обязан хранить ложь как подлинник.\n\nПечать возвращена в сокровищницу. Её оттиск вновь удостоверяет грамоты, но теперь ты знаешь цену каждому знаку власти.'
+        : 'Ты оставляешь признание в закрытом архиве и возвращаешь печать в сокровищницу. Михаил обещает не уничтожать старые грамоты и не использовать поддельный хрисовул. Арсений не получает доказательств, которые могли бы поднять город, а сторонники Ласкаридов продолжают ждать справедливости. Мир сохранён, но молчание становится частью твоей службы.\n\nНа Рождество Константинополь зажигает огни. Ты запечатываешь досье и понимаешь: иногда хранитель печатей отвечает не только за подлинность воска, но и за тяжесть тайны, которую тот скрывает.',
+      choices: [
+        { text: 'Закрыть досье и увидеть итоги', next: 'p2_summary', gold: true },
+        { text: 'На полку хроник', next: 'shelf', subtle: true }
+      ]
+    },
+
+    p2_summary: {
+      title: 'Досье закрыто · Печать Палеолога',
+      emotion: 'calm',
+      textDynamic: () => {
+        const count = state.clues.filter(c => Object.values(P2_CLUES).includes(c)).length;
+        const branches = ['arseniy','genoa','keeper','chancery'].filter(k => state.branchesDone[k]).length;
+        const red = (state.redHerrings || []).length;
+        const rank = count === 6 && (state.deductionErrors || 0) === 0 ? 'Хранитель печати' : count >= 4 ? 'Дознаватель' : 'Скриптор';
+        return 'Расследование в Константинополе завершено.\n\nУлик собрано: '+count+' из 6.\nВеток расследовано: '+branches+' из 4.\nЛожных следов обнаружено: '+red+'.\nОшибок в дедукции: '+(state.deductionErrors || 0)+'.\n\nТвоё звание: «'+rank+'».\n\nПечать возвращена в сокровищницу. Но в архиве останется вопрос: можно ли восстановить законность, если ради неё однажды подделали сам документ?'
+      },
+      choices: [
+        { text: 'Поделиться историей', action: 'share' },
+        { text: 'Пройти Главу II заново', action: 'reset_book', gold: true },
+        { text: 'На полку хроник', next: 'shelf', subtle: true }
+      ]
+    }
+
   };
 
   // ===== DOM =====
@@ -2182,6 +2575,8 @@ C — ante auroram`,
   });
   const btnShelf = document.getElementById('btn-shelf');
   const btnBack = document.getElementById('btn-back');
+  const legendBtn = document.getElementById('btn-legend');
+  if (legendBtn) legendBtn.onclick = () => { haptic(); AudioEngine.playSfx('page'); openLegendArchive(); };
   async function gameApi(path, method = 'GET', body = null) {
     if (!tg?.initData) throw new Error('Telegram context unavailable');
     const headers = { 'X-Telegram-Init-Data': tg.initData };
@@ -2222,15 +2617,16 @@ C — ante auroram`,
 
     btnShelf.style.display = isShelfView ? 'none' : 'inline-block';
     btnBack.style.display = (!isShelfView && state.history.length > 0) ? 'inline-block' : 'none';
+    const legendBtn = document.getElementById('btn-legend');
+    if (legendBtn) legendBtn.style.display = isShelfView ? 'inline-block' : 'none';
+    try { localStorage.setItem(LAST_VIEW_KEY, isShelfView ? 'shelf' : 'game'); if (!isShelfView) localStorage.setItem(ACTIVE_BOOK_KEY, activeBookId); } catch (e) {}
+    state.view = isShelfView ? 'shelf' : 'game';
 
     titleEl.textContent = scene.title || '';
 
     if (!isShelfView) {
-      state.view = 'game';
       state.scene = sceneId;
-      if (sceneId !== 's0_prologue') state.hasStarted = true;
-    } else {
-      state.view = 'shelf';
+      if (sceneId !== 's0_prologue' && sceneId !== 'p2_prologue') state.hasStarted = true;
     }
 
     const bodyText = scene.textDynamic ? scene.textDynamic() : scene.text;
@@ -2268,10 +2664,21 @@ C — ante auroram`,
     haptic('light');
     AudioEngine.playSfx(choice.sfx || 'click');
 
-    if (choice.action === 'open_book') {
+    if (choice.action === 'open_book' || choice.action === 'open_pechat') {
+      const bookId = choice.action === 'open_pechat' ? 'pechat' : 'anemas';
+      const localData = loadLocal(bookId);
+      activateBook(bookId, localData);
+      const cloud = await loadCloud(bookId);
+      if (cloud && (cloud.updatedAt || 0) >= (state.updatedAt || 0)) applyData(cloud);
+      const defaultScene = bookId === 'pechat' ? 'p2_prologue' : 's0_prologue';
+      const resume = state.resumeScene && scenes[state.resumeScene] && !scenes[state.resumeScene].shelf
+        ? state.resumeScene
+        : (state.scene && scenes[state.scene] && !scenes[state.scene].shelf ? state.scene : defaultScene);
+      state.scene = resume;
+      state.resumeScene = resume === defaultScene ? null : resume;
+      state.updatedAt = Date.now();
       AudioEngine.playSfx('intro');
-      const savedScene = scenes[state.scene] && !scenes[state.scene].shelf ? state.scene : 's0_prologue';
-      renderScene(savedScene, { silent: true });
+      renderScene(resume, { silent: true });
       await saveCloud();
       return;
     }
@@ -2282,16 +2689,19 @@ C — ante auroram`,
     }
 
     if (choice.action === 'reset_book') {
-      state.scene = 's0_prologue';
+      const startScene = activeBookId === 'pechat' ? 'p2_prologue' : 's0_prologue';
+      state.scene = startScene;
+      state.resumeScene = null;
       state.clues = [];
       state.redHerrings = [];
       state.branchesDone = { ...DEFAULT_BRANCHES };
       state.history = [];
       state.deductionErrors = 0;
       state.hasStarted = false;
+      state.epilogueChoice = '';
       state.updatedAt = Date.now();
       AudioEngine.playSfx('intro');
-      renderScene('s0_prologue', { silent: true });
+      renderScene(startScene, { silent: true });
       await saveCloud();
       return;
     }
@@ -2321,22 +2731,24 @@ C — ante auroram`,
 
     if (choice.next === 'shelf') {
       renderScene('shelf');
+      saveLocal();
       return;
     }
 
     if (choice.next) {
-      if (/^d_wrong[1-4]$/.test(choice.next)) state.deductionErrors = (state.deductionErrors || 0) + 1;
+      if (/^d_wrong[1-4]$/.test(choice.next) || choice.deductionError) state.deductionErrors = (state.deductionErrors || 0) + 1;
       if (!scenes[choice.next]?.shelf && state.scene && !scenes[state.scene]?.shelf) {
         state.history.push(state.scene);
         if (state.history.length > 20) state.history.shift();
       }
-      if (choice.addClue && !state.clues.includes(choice.addClue)) {
-        state.clues.push(choice.addClue);
-      }
+      if (choice.addClue && !state.clues.includes(choice.addClue)) state.clues.push(choice.addClue);
+      if (choice.addClue2 && !state.clues.includes(choice.addClue2)) state.clues.push(choice.addClue2);
       if (choice.addRedHerring && !state.redHerrings.includes(choice.addRedHerring)) {
         state.redHerrings.push(choice.addRedHerring);
       }
       if (choice.markBranch) state.branchesDone[choice.markBranch] = true;
+      if (choice.epilogueChoice) state.epilogueChoice = choice.epilogueChoice;
+      if (choice.next !== 'shelf' && !scenes[choice.next]?.shelf) state.resumeScene = choice.next;
       state.updatedAt = Date.now();
       renderScene(choice.next);
       await saveCloud();
@@ -2347,7 +2759,9 @@ C — ante auroram`,
     AudioEngine.unlock();
     AudioEngine.playSfx('click');
     haptic();
+    try { localStorage.setItem(LAST_VIEW_KEY, 'shelf'); } catch (e) {}
     renderScene('shelf');
+    saveLocal();
   };
 
   btnBack.onclick = () => {
@@ -2358,6 +2772,7 @@ C — ante auroram`,
       const prev = state.history.pop();
       state.updatedAt = Date.now();
       renderScene(prev, { silent: true });
+      saveLocal();
       saveCloud();
     } else {
       renderScene('shelf');
@@ -2385,11 +2800,19 @@ C — ante auroram`,
   // ===== Запуск =====
   async function boot() {
     AudioEngine.initAssets();
-    const local = loadLocal();
-    if (local) applyData(local);
-
-    if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
-      renderScene(state.scene, { silent: true });
+    let remembered = 'anemas';
+    let lastView = 'shelf';
+    try {
+      remembered = localStorage.getItem(ACTIVE_BOOK_KEY) || 'anemas';
+      lastView = localStorage.getItem(LAST_VIEW_KEY) || 'shelf';
+    } catch (e) {}
+    if (remembered !== 'pechat' && remembered !== 'anemas') remembered = 'anemas';
+    activateBook(remembered, loadLocal(remembered));
+    const validResume = state.resumeScene && scenes[state.resumeScene] && !scenes[state.resumeScene].shelf
+      && state.resumeScene !== 's0_prologue' && state.resumeScene !== 'p2_prologue';
+    if (lastView === 'game' && validResume) {
+      state.scene = state.resumeScene;
+      renderScene(state.resumeScene, { silent: true });
       splashStatus.textContent = 'Найдено сохранённое расследование';
     } else {
       renderScene('shelf');
@@ -2397,11 +2820,14 @@ C — ante auroram`,
     }
 
     try {
-      const cloud = await loadCloud();
+      const cloud = await loadCloud(remembered);
       if (cloud && (cloud.updatedAt || 0) >= (state.updatedAt || 0)) {
         applyData(cloud);
-        if (state.scene && !scenes[state.scene]?.shelf && state.scene !== 's0_prologue') {
-          renderScene(state.scene, { silent: true });
+        const resume = state.resumeScene && scenes[state.resumeScene] && !scenes[state.resumeScene].shelf
+          && state.resumeScene !== 's0_prologue' && state.resumeScene !== 'p2_prologue';
+        if (lastView === 'game' && resume) {
+          state.scene = state.resumeScene;
+          renderScene(state.resumeScene, { silent: true });
         } else {
           renderScene('shelf');
         }
