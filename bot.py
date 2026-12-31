@@ -178,7 +178,7 @@ def radmivali_notification_relay_send():
 
     result = tg_api("sendMessage", {
         "chat_id": user_id,
-        "text": title.strip() + "\\n\\n" + message_text.strip(),
+        "text": title.strip() + "\n\n" + message_text.strip(),
         "disable_web_page_preview": True,
     })
     if not result:
