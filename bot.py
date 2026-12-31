@@ -1,5 +1,6 @@
 import os
 import re
+import hmac
 import requests
 from datetime import datetime, timezone
 from flask import Flask, request
@@ -150,6 +151,49 @@ def notification_keyboard(consented):
 @app.route("/")
 def health():
     return "Bot is running"
+
+
+@app.route("/internal/radmivali/notification-send", methods=["POST"])
+def radmivali_notification_relay_send():
+    configured_secret = (os.environ.get("RADMIVALI_CONTROL_RELAY_SECRET") or "").strip()
+    supplied_secret = request.headers.get("X-Radmivali-Relay-Secret", "")
+    if not configured_secret or not hmac.compare_digest(supplied_secret, configured_secret):
+        return {"error": "unauthorized"}, 401
+
+    body = request.get_json(silent=True) or {}
+    try:
+        user_id = int(body.get("telegram_user_id") or 0)
+    except (TypeError, ValueError):
+        user_id = 0
+    title = body.get("title")
+    message_text = body.get("message")
+    if user_id <= 0 or not isinstance(title, str) or not title.strip() or len(title.strip()) > 160:
+        return {"error": "invalid_recipient_or_title"}, 400
+    if not isinstance(message_text, str) or not message_text.strip() or len(message_text.strip()) > 3500:
+        return {"error": "invalid_message"}, 400
+
+    # Recheck opt-in in the game's own database immediately before sending.
+    if not notification_consent(user_id):
+        return {"ok": True, "status": "skipped", "reason": "consent_not_enabled"}, 200
+
+    result = tg_api("sendMessage", {
+        "chat_id": user_id,
+        "text": title.strip() + "\\n\\n" + message_text.strip(),
+        "disable_web_page_preview": True,
+    })
+    if not result:
+        return {"ok": False, "status": "failed", "error": "telegram_unavailable"}, 502
+    try:
+        data = result.json()
+    except ValueError:
+        data = {}
+    if not result.ok or not data.get("ok"):
+        return {"ok": False, "status": "failed", "error": "telegram_delivery_failed"}, 502
+    return {
+        "ok": True,
+        "status": "sent",
+        "telegram_message_id": (data.get("result") or {}).get("message_id"),
+    }, 200
 
 
 @app.route("/webhook", methods=["POST"])
