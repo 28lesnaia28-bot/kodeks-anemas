@@ -1,6 +1,7 @@
 import os
 import re
 import requests
+from datetime import datetime, timezone
 from flask import Flask, request
 
 TOKEN = (os.environ.get("BOT_TOKEN") or "").strip()
@@ -63,6 +64,88 @@ def tg_api(method, payload):
         print(f"TG {method} EXCEPTION: {exc}", flush=True)
         return None
 
+def supabase_headers():
+    return {
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": "resolution=merge-duplicates,return=minimal",
+    }
+
+
+def touch_notification_user(user_id):
+    if not SUPABASE_SERVICE_ROLE_KEY or not user_id:
+        return
+    try:
+        requests.post(
+            f"{SUPABASE_URL}/rest/v1/radmivali_notification_preferences",
+            params={"on_conflict": "telegram_user_id"},
+            json={"telegram_user_id": int(user_id), "last_start_at": datetime.now(timezone.utc).isoformat()},
+            headers=supabase_headers(),
+            timeout=8,
+        )
+    except requests.RequestException as exc:
+        print(f"Notification preference touch failed: {exc}", flush=True)
+
+
+def notification_consent(user_id):
+    if not SUPABASE_SERVICE_ROLE_KEY or not user_id:
+        return False
+    try:
+        response = requests.get(
+            f"{SUPABASE_URL}/rest/v1/radmivali_notification_preferences",
+            params={"select": "consent", "telegram_user_id": f"eq.{int(user_id)}", "limit": "1"},
+            headers=supabase_headers(),
+            timeout=8,
+        )
+        if response.ok:
+            rows = response.json() or []
+            return bool(rows and rows[0].get("consent"))
+        print(f"Notification preference read failed: {response.status_code}", flush=True)
+    except (requests.RequestException, ValueError) as exc:
+        print(f"Notification preference read exception: {exc}", flush=True)
+    return False
+
+
+def save_notification_consent(user_id, enabled):
+    if not SUPABASE_SERVICE_ROLE_KEY or not user_id:
+        return False
+    now = datetime.now(timezone.utc).isoformat()
+    row = {
+        "telegram_user_id": int(user_id),
+        "consent": bool(enabled),
+        "updated_at": now,
+        "opted_out_at": None if enabled else now,
+    }
+    if enabled:
+        row["consent_source"] = "explicit_button"
+        row["consented_at"] = now
+    try:
+        response = requests.post(
+            f"{SUPABASE_URL}/rest/v1/radmivali_notification_preferences",
+            params={"on_conflict": "telegram_user_id"},
+            json=row,
+            headers=supabase_headers(),
+            timeout=8,
+        )
+        if not response.ok:
+            print(f"Notification preference save failed: {response.status_code} {response.text[:300]}", flush=True)
+        return response.ok
+    except requests.RequestException as exc:
+        print(f"Notification preference save exception: {exc}", flush=True)
+        return False
+
+
+def notification_keyboard(consented):
+    news_button = {
+        "text": "🔕 Отключить новости" if consented else "🔔 Получать новости",
+        "callback_data": "news_optout" if consented else "news_optin",
+    }
+    return {"inline_keyboard": [
+        [{"text": "▶ Играть", "web_app": {"url": WEBAPP_URL}}],
+        [news_button],
+    ]}
+
 
 @app.route("/")
 def health():
@@ -85,13 +168,41 @@ def webhook():
             referrer_id = int(referral[4:])
             register_referral(int(sender.get("id", 0)), referrer_id)
         webapp_url = WEBAPP_URL
+        user_id = int(sender.get("id") or 0)
+        touch_notification_user(user_id)
+        consented = notification_consent(user_id)
         greeting = (
             f"Здравствуй, {name}.\n\n"
             "Это «Скрипторий» — архив интерактивных исторических детективов.\n"
             "Первая книга: «Кодекс Анемас». Константинополь, ночь перед штурмом 1453 года."
         )
-        keyboard = {"inline_keyboard": [[{"text": "▶ Играть", "web_app": {"url": webapp_url}}]]}
-        tg_api("sendMessage", {"chat_id": chat_id, "text": greeting, "reply_markup": keyboard})
+        if consented:
+            greeting += "\n\n🔔 Вы подписаны на редкие сообщения о важных обновлениях проекта. Отписаться можно кнопкой ниже."
+        else:
+            greeting += "\n\nХотите получать редкие сообщения о новых главах и важных обновлениях? Подписка необязательна."
+        tg_api("sendMessage", {"chat_id": chat_id, "text": greeting, "reply_markup": notification_keyboard(consented)})
+    callback = data.get("callback_query")
+    if callback:
+        callback_id = callback.get("id")
+        sender = callback.get("from") or {}
+        user_id = int(sender.get("id") or 0)
+        action = callback.get("data") or ""
+        message_data = callback.get("message") or {}
+        chat_id = (message_data.get("chat") or {}).get("id")
+        message_id = message_data.get("message_id")
+        if action == "news_optin":
+            saved = save_notification_consent(user_id, True)
+            tg_api("answerCallbackQuery", {"callback_query_id": callback_id, "text": "Подписка включена" if saved else "Не удалось сохранить настройку. Попробуйте позже.", "show_alert": not saved})
+            if saved and chat_id and message_id:
+                tg_api("editMessageReplyMarkup", {"chat_id": chat_id, "message_id": message_id, "reply_markup": notification_keyboard(True)})
+        elif action == "news_optout":
+            saved = save_notification_consent(user_id, False)
+            tg_api("answerCallbackQuery", {"callback_query_id": callback_id, "text": "Вы отписались от новостей" if saved else "Не удалось сохранить настройку. Попробуйте позже.", "show_alert": not saved})
+            if saved and chat_id and message_id:
+                tg_api("editMessageReplyMarkup", {"chat_id": chat_id, "message_id": message_id, "reply_markup": notification_keyboard(False)})
+        elif action == "news_later":
+            tg_api("answerCallbackQuery", {"callback_query_id": callback_id, "text": "Хорошо, подписка не включена"})
+        return "OK", 200
     return "OK", 200
 
 
